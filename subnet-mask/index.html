@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>サブネットマスク（提示用）</title>
+<style>
+:root{
+  --frame:#2b2f38; --bg:#fbfaf6; --card:#ffffff; --ink:#1d2433; --sub:#5d6678; --line:#d3d8e1;
+  --navy:#1f3a68; --accent:#e8892b; --net:#1d6fd6; --net-soft:#dbe9fb; --host:#e06a12; --host-soft:#fde7d4;
+  --red:#d42b2b; --red-soft:#fbdada; --ok:#13915a; --ok-soft:#d5f2e3; --hl:#fff1a8; --lamp:#ffd23a;
+}
+:root[data-theme=dark]{
+  --frame:#000; --bg:#151a23; --card:#1f2633; --ink:#eef1f6; --sub:#a9b2c2; --line:#3a4354;
+  --navy:#a9c8ff; --accent:#ffad5c; --net:#62a8ff; --net-soft:#172b46; --host:#ff9545; --host-soft:#3d2817;
+  --red:#ff6d6d; --red-soft:#4a1d1d; --ok:#4cd391; --ok-soft:#12362a; --hl:#5a4f12; --lamp:#ffd23a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--frame);overflow:hidden}
+body{font-family:"BIZ UDPGothic","BIZ UDPゴシック","Meiryo","Yu Gothic",sans-serif;color:var(--ink)}
+.mono{font-family:"BIZ UDGothic","BIZ UDゴシック","Consolas",monospace}
+button{font:inherit;cursor:pointer}
+#deck{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;background:var(--bg);overflow:hidden}
+#prog{position:absolute;left:0;bottom:0;height:6px;background:var(--accent);transition:width .3s}
+.slide{position:absolute;inset:0;padding:40px 72px 44px;display:none;flex-direction:column}
+.slide.active{display:flex}
+.sh{display:flex;align-items:center;gap:22px;border-bottom:4px solid var(--navy);padding-bottom:12px;margin-bottom:22px;flex:none}
+.sh .tag{background:var(--navy);color:var(--bg);font-size:26px;padding:6px 16px;border-radius:8px;white-space:nowrap}
+.sh h2{margin:0;font-size:50px;color:var(--navy);line-height:1.2}
+.src{position:absolute;left:72px;bottom:12px;font-size:19px;color:var(--sub)}
+.body{flex:1;min-height:0;font-size:32px;line-height:1.5;position:relative}
+.lead{font-size:30px;margin:0 0 12px}
+.net{color:var(--net)} .host{color:var(--host)}
+b.k{color:var(--red)}
+.frag{opacity:0;transform:translateY(12px);transition:opacity .35s,transform .35s}
+.frag.shown{opacity:1;transform:none}
+.blank{display:inline-block;min-width:3em;padding:0 .25em;margin:0 .1em;border-bottom:4px solid var(--ink);text-align:center;
+  color:transparent;cursor:pointer;line-height:1.25;transition:color .3s,background .3s;border-radius:4px 4px 0 0}
+.blank:hover{background:var(--hl)}
+.blank.shown{color:var(--red);font-weight:bold}
+.row{display:flex;gap:26px}
+.col{flex:1;min-width:0}
+.box{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:16px 26px}
+.box.n{border-color:var(--net)} .box.h{border-color:var(--host)} .box.y{border-color:var(--accent);background:var(--hl)}
+.box h3{margin:0 0 8px;font-size:36px}
+.btn{background:var(--card);color:var(--ink);border:3px solid var(--navy);border-radius:12px;padding:6px 20px;font-size:26px}
+.btn:hover{background:var(--navy);color:var(--bg)}
+.btn.on{background:var(--navy);color:var(--bg)}
+.btn.go{border-color:var(--accent);background:var(--accent);color:#fff}
+.ctrl{display:flex;align-items:center;gap:16px;font-size:28px;flex-wrap:wrap}
+input[type=range]{width:420px;accent-color:var(--red);height:30px}
+input.num{font-size:32px;width:330px;padding:2px 12px;border:3px solid var(--navy);border-radius:10px;background:var(--card);color:var(--ink);font-family:"BIZ UDGothic","Consolas",monospace}
+input.num.bad{border-color:var(--red);background:var(--red-soft)}
+.nl{font-size:40px;font-weight:bold;color:var(--red);min-width:80px;font-family:"BIZ UDGothic","Consolas",monospace}
+ul.pts{margin:0;padding-left:1.1em} ul.pts li{margin:.2em 0}
+.hidv{visibility:hidden}
+/* ---- 32ビットの列 ---- */
+.brow{display:flex;align-items:center;margin:8px 0}
+.brow .lb{width:210px;flex:none;font-size:25px;line-height:1.2;font-weight:bold}
+.brow .lb small{display:block;font-size:24px;font-weight:normal;color:var(--sub);font-family:"BIZ UDGothic","Consolas",monospace;margin-top:2px}
+.bits32{display:flex;gap:2px;position:relative}
+.b{width:34px;height:52px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:bold;border-radius:6px;
+  background:var(--card);border:2px solid var(--line);font-family:"BIZ UDGothic","Consolas",monospace;transition:background .25s,border-color .25s,color .25s,transform .2s,opacity .25s}
+.b.n{background:var(--net-soft);border-color:var(--net);color:var(--net)}
+.b.h{background:var(--host-soft);border-color:var(--host);color:var(--host)}
+.b.one{background:var(--hl);border-color:var(--accent)}
+.b.e{border-style:dashed}
+.b.w{height:24px;font-size:14px;font-weight:normal;border:none;background:none;color:var(--sub)}
+.b.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.b.ng{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+.b.dim{opacity:.35}
+.b.cur{outline:4px solid var(--red);transform:translateY(-5px)}
+.b.taped{background:repeating-linear-gradient(45deg,#8e97a6 0 8px,#b8bfcb 8px 16px);border-color:#6f7889;color:transparent;transform:translateY(-3px)}
+.b.flip{animation:flip .35s}
+@keyframes flip{from{transform:rotateX(90deg)}to{transform:none}}
+.dot{width:22px;text-align:center;font-size:36px;font-weight:bold;align-self:flex-end;line-height:1}
+.divider{position:absolute;top:-14px;bottom:-14px;width:6px;background:var(--red);border-radius:3px;transition:left .3s;z-index:2}
+.over{position:relative;margin-left:210px}
+.over>div{position:absolute;top:0}
+.brc{height:16px;border:5px solid currentColor;border-top:none;border-radius:0 0 10px 10px}
+.brc span{position:absolute;top:20px;left:-40px;right:-40px;text-align:center;font-size:26px;font-weight:bold;white-space:nowrap}
+.octv{text-align:center;font-size:24px;line-height:1.15;transition:opacity .4s;color:var(--sub)}
+.octv b{display:block;font-size:44px;color:var(--net);font-family:"BIZ UDGothic","Consolas",monospace}
+.octv b.h{color:var(--host)}
+.over.fade>div{opacity:0}
+.over.fade.show>div{opacity:1}
+.dec{text-align:center;font-size:56px;font-weight:bold;background:var(--card);border:3px solid var(--navy);border-radius:12px;line-height:1.3;font-family:"BIZ UDGothic","Consolas",monospace}
+/* ---- タイトル ---- */
+.title{justify-content:center;align-items:center;text-align:center}
+.title .kicker{font-size:32px;color:var(--sub);letter-spacing:.08em}
+.title h1{font-size:118px;margin:14px 0 4px;color:var(--navy);letter-spacing:.05em}
+.title .subt{font-size:46px;color:var(--accent);font-weight:bold}
+.title .tfoot{position:absolute;bottom:40px;left:0;right:0;font-size:24px;color:var(--sub)}
+.tbits{margin-top:44px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.tbits .cap{font-size:30px;font-family:"BIZ UDGothic","Consolas",monospace}
+/* ---- コマンドプロンプト ---- */
+.cmd{background:#0c0c0c;color:#d8d8d8;font-family:"Consolas","BIZ UDGothic",monospace;font-size:31px;padding:20px 32px;border-radius:12px;line-height:1.65;white-space:pre}
+.cmd .ln{padding:0 8px;border-radius:6px;transition:background .3s,color .3s}
+.cmd .ln.hl{background:#6b5b10;color:#fff6a8}
+/* ---- LAN の図 ---- */
+.ipbig{font-size:110px;font-weight:bold;text-align:center;font-family:"BIZ UDGothic","Consolas",monospace;line-height:1.1}
+.lans{display:flex;align-items:center;gap:20px;justify-content:center}
+.lan{border:4px dashed var(--net);border-radius:20px;padding:10px 18px;background:var(--net-soft)}
+.lan .lh{font-size:26px;font-weight:bold;color:var(--net);text-align:center;font-family:"BIZ UDGothic","Consolas",monospace}
+.lan .pcs{display:flex;gap:12px}
+.pc{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:4px 10px;text-align:center;font-size:22px;line-height:1.2;font-family:"BIZ UDGothic","Consolas",monospace}
+.pc .ic{font-size:40px}
+.router{width:150px;height:110px;border-radius:16px;background:var(--navy);color:var(--bg);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:bold;flex:none}
+.wire{width:40px;height:6px;background:var(--sub);flex:none}
+/* ---- ランプ ---- */
+.lamps{display:flex;gap:16px;justify-content:center;margin:0 0 10px}
+.lamp{width:130px;text-align:center;cursor:pointer;user-select:none}
+.lamp .bulb{width:96px;height:96px;margin:0 auto;border-radius:50%;background:#555c68;border:6px solid #3b414b;transition:background .15s,box-shadow .15s}
+.lamp.on .bulb{background:var(--lamp);border-color:#e0a800;box-shadow:0 0 34px 8px rgba(255,210,58,.7)}
+.lamp .bit{font-size:52px;font-weight:bold;line-height:1.2}
+.lamp .wt{font-size:26px;color:var(--sub)}
+table.tb{border-collapse:collapse;font-size:28px}
+table.tb td,table.tb th{border:2px solid var(--line);padding:3px 16px;text-align:center}
+table.tb th{background:var(--navy);color:var(--bg);font-weight:normal}
+table.tb td.m{font-family:"BIZ UDGothic","Consolas",monospace}
+table.tb tr.cur td{background:var(--hl);font-weight:bold}
+/* ---- 図（同じネットワーク？） ---- */
+#s13svg{display:block;margin-top:6px}
+.res{font-size:38px;font-weight:bold;text-align:center;min-height:56px}
+/* ---- 練習問題 ---- */
+.qtypes{display:flex;gap:10px;flex-wrap:wrap}
+.qtypes .btn{font-size:23px;padding:4px 14px}
+.qbig{font-weight:bold;text-align:center;margin:30px 0 6px;font-family:"BIZ UDGothic","Consolas",monospace;line-height:1.2}
+.qhint{font-size:36px;text-align:center;color:var(--sub)}
+.qans{font-size:66px;text-align:center;color:var(--red);font-weight:bold;min-height:90px;margin-top:20px;font-family:"BIZ UDGothic","Consolas",monospace}
+.qexp{font-size:30px;text-align:center;color:var(--sub);min-height:50px;font-family:"BIZ UDGothic","Consolas",monospace}
+/* ---- まとめ ---- */
+.bank{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.bank span{border:3px solid var(--navy);border-radius:30px;padding:2px 20px;font-size:28px}
+.sum p{margin:0 0 16px;font-size:33px}
+/* ---- 操作 ---- */
+#ui{position:fixed;right:12px;bottom:12px;display:flex;gap:6px;align-items:center;opacity:.35;background:#222a;padding:4px 6px;border-radius:10px;transition:opacity .2s;z-index:10}
+#ui:hover{opacity:1}
+#ui button{background:#ffffffee;border:1px solid #888;border-radius:8px;padding:6px 12px;font-size:15px;color:#222}
+#pno{color:#fff;font-size:15px;padding:0 6px;font-family:Consolas,monospace}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:20}
+.ov.show{display:flex}
+.ovp{background:#fff;color:#222;border-radius:14px;padding:24px 32px;max-height:88vh;overflow:auto;min-width:420px;font-size:18px}
+.ovp h3{margin:0 0 12px}
+.ovp ol{margin:0;padding-left:2em;columns:2;column-gap:40px}
+.ovp li{margin:4px 0;cursor:pointer}
+.ovp li:hover{color:#1d6fd6;text-decoration:underline}
+.ovp table td{padding:3px 14px 3px 0}
+.ovp kbd{background:#eee;border:1px solid #bbb;border-radius:4px;padding:0 6px;font-family:Consolas,monospace}
+#black{position:fixed;inset:0;background:#000;display:none;z-index:30}
+#black.show{display:block}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- 1 タイトル -->
+<section class="slide title" data-title="タイトル" data-demo="T">
+  <div class="kicker">情報Ⅰ　第4章　ネットワークとセキュリティ ／ 共通テスト対策</div>
+  <h1>サブネットマスク</h1>
+  <div class="subt">IPアドレスの「ネットワーク部」と「ホスト部」</div>
+  <div class="tbits">
+    <div class="cap"><span class="net">192.168.1</span>.<span class="host">3</span> / 24</div>
+    <div class="bits32" id="t1"></div>
+  </div>
+  <div class="tfoot">→ / スペース：進む　← ：戻る　F：全画面　M：目次　B：画面を黒く　D：明暗　? ：操作一覧</div>
+</section>
+
+<!-- 2 ipconfig -->
+<section class="slide" data-title="ipconfig で見てみよう">
+  <div class="sh"><span class="tag">1 IPアドレス</span><h2>自分のパソコンの設定を見てみよう</h2></div>
+  <div class="body">
+    <p class="lead">コマンドプロンプトで <b class="mono">ipconfig</b> と入力すると……</p>
+    <div class="cmd">C:\&gt;ipconfig
+イーサネット アダプター ローカル エリア接続:
+<span class="ln">   IPv4 アドレス . . . . . . . . : 192.168.3.101</span>
+<span class="ln" id="s2m">   サブネット マスク . . . . . . : 255.255.255.0</span>
+<span class="ln">   デフォルト ゲートウェイ . . . : 192.168.3.10</span></div>
+    <div class="frag box y" data-on="s2hl" style="margin-top:22px;font-size:36px">この <b class="k mono">255.255.255.0</b> は何を表している？</div>
+    <div class="frag" style="margin-top:18px;font-size:30px">
+      共通テストでは <b class="mono">192.168.1.3/24</b> のような書き方で出題される（2023年公表のサンプル問題）。<br>
+      今日のゴール：<b>IPアドレスのどこまでが「ネットワークの番号」か</b>を読み取れるようになる。
+    </div>
+  </div>
+  <div class="src">教科書『最新情報Ⅰ』第4章 p.96 図5「ipconfigの結果」をもとに作成</div>
+</section>
+
+<!-- 3 32ビット -->
+<section class="slide" data-title="IPアドレスは32ビット" data-demo="S3">
+  <div class="sh"><span class="tag">1 IPアドレス</span><h2>IPアドレスは 32ビット の2進数</h2></div>
+  <div class="body">
+    <div class="ctrl">IPアドレス <input class="num" id="s3ip" value="192.168.3.101">
+      <button class="btn go" id="s3go">2進数にする</button><button class="btn" id="s3hide">隠す</button></div>
+    <div class="over" id="s3over" style="height:84px;margin-top:26px">
+      <div class="dec" id="s3o0"></div><div class="dec" id="s3o1"></div><div class="dec" id="s3o2"></div><div class="dec" id="s3o3"></div>
+    </div>
+    <div class="brow" style="margin-top:14px"><div class="lb">2進数</div><div class="bits32" id="s3b"></div></div>
+    <div class="brow" style="margin-top:0"><div class="lb" style="font-size:20px;font-weight:normal;color:var(--sub)">各けたの重み</div><div class="bits32" id="s3w"></div></div>
+    <div class="box" style="margin-top:18px">
+      IPv4 のIPアドレスは <span class="blank">32</span> ビット。2進数のままでは読みにくいので、<span class="blank">8</span> ビットずつ「.」で区切り、0〜<span class="blank">255</span> の10進数4つで書く。
+      <div class="frag" style="font-size:27px;color:var(--sub);margin-top:6px">2<sup>32</sup> ＝ 約43億通り → 足りなくなってきたので、128ビットの IPv6 への移行が進んでいる。</div>
+    </div>
+  </div>
+  <div class="src">教科書『最新情報Ⅰ』第4章 p.96 図4「IPアドレスの表記方法」と同じ例</div>
+</section>
+
+<!-- 4 住所のたとえ -->
+<section class="slide" data-title="ネットワークの番号と機器の番号">
+  <div class="sh"><span class="tag">1 IPアドレス</span><h2>IPアドレスは「どのネットワーク」＋「どの機器」</h2></div>
+  <div class="body">
+    <div class="ipbig"><span class="net">192.168.1</span>.<span class="host">3</span></div>
+    <div class="row frag" style="justify-content:center;gap:140px;font-size:30px;margin:2px 0 14px">
+      <div class="net">▲ どのネットワークか（<span class="blank">ネットワーク部</span>）</div>
+      <div class="host">▲ その中のどの機器か（<span class="blank">ホスト部</span>）</div>
+    </div>
+    <div class="lans frag">
+      <div class="lan"><div class="lh">192.168.1.＿</div><div class="pcs">
+        <div class="pc"><div class="ic">💻</div>192.168.1.<b class="host">1</b></div>
+        <div class="pc"><div class="ic">💻</div>192.168.1.<b class="host">2</b></div>
+        <div class="pc"><div class="ic">💻</div>192.168.1.<b class="host">3</b></div></div></div>
+      <div class="wire"></div><div class="router">ルータ</div><div class="wire"></div>
+      <div class="lan"><div class="lh">192.168.2.＿</div><div class="pcs">
+        <div class="pc"><div class="ic">💻</div>192.168.2.<b class="host">1</b></div>
+        <div class="pc"><div class="ic">💻</div>192.168.2.<b class="host">2</b></div></div></div>
+    </div>
+    <div class="row frag" style="margin-top:20px;font-size:28px">
+      <div class="col box">住所なら：<span class="net"><b>○○市△△町1丁目</b></span>　<span class="host"><b>3番</b></span><br>
+        <span style="font-size:24px;color:var(--sub)">同じ町の中なら直接届く。別の町へはルータ（郵便局のような中継役）を通る。</span></div>
+      <div class="col box y">でも、<b>どこで区切るか</b>はIPアドレスだけでは分からない！<br>→ それを示すのが <b class="k">「/24」</b> や <b class="k">サブネットマスク</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 /24 の意味 -->
+<section class="slide" data-title="「/24」の意味" data-demo="S5">
+  <div class="sh"><span class="tag">2 ネットワーク部とホスト部</span><h2>「192.168.1.3<span class="k">/24</span>」の /24 とは？</h2></div>
+  <div class="body">
+    <p class="lead"><b class="k">/24</b> ＝ 2進数で表したとき、<b>上位（左）から24ビット</b>が<b class="net">ネットワーク部</b>という意味</p>
+    <div class="brow"><div class="lb">IPアドレス<small>192.168.1.3</small></div><div class="bits32" id="s5a"></div></div>
+    <div class="over" id="s5br" style="height:70px">
+      <div class="brc net"><span>ネットワーク部（24ビット）</span></div><div class="brc host"><span>ホスト部（8ビット）</span></div>
+    </div>
+    <div class="brow frag" data-on="s5z"><div class="lb">ネットワーク<br>アドレス<small>192.168.1.0</small></div><div class="bits32" id="s5b"></div></div>
+    <div class="frag box" style="margin-top:14px">ホスト部を<b class="k">すべて0</b>にしたものを <span class="blank">ネットワークアドレス</span> と呼び、<b class="mono">192.168.1.0/24</b> と書く。ネットワークそのものの番号。</div>
+    <div class="frag box" style="margin-top:12px">ホスト部 <b class="mono host">00000011</b> ＝ 3 → このネットワークの中の「<b class="host">3</b>番」の機器。</div>
+  </div>
+  <div class="src">大学入試センター『情報』サンプル問題（2023年公表）問4 の図2をもとに作成</div>
+</section>
+
+<!-- 6 区切りを動かす -->
+<section class="slide" data-title="区切りを動かしてみよう" data-demo="S6">
+  <div class="sh"><span class="tag">2 ネットワーク部とホスト部</span><h2>ネットワーク部のビット数を変えてみよう</h2></div>
+  <div class="body">
+    <div class="ctrl">IPアドレス <input class="num" id="s6ip" value="192.168.1.3">
+      <span style="margin-left:14px">ネットワーク部</span><input type="range" id="s6n" min="8" max="30" value="24"><span class="nl" id="s6nl"></span></div>
+    <div class="brow" style="margin-top:34px"><div class="lb">IPアドレス<small id="s6ipd"></small></div><div class="bits32" id="s6a"><div class="divider" id="s6div"></div></div></div>
+    <div class="brow hidv" id="s6mrow" style="margin-top:22px"><div class="lb">サブネット<br>マスク</div><div class="bits32" id="s6m"></div></div>
+    <div class="row" style="margin-top:22px;gap:14px;font-size:24px;text-align:center">
+      <div class="box" style="flex:1.5;padding:8px 10px">表記<br><b class="mono" style="font-size:34px" id="s6pre"></b></div>
+      <div class="box n" style="flex:1;padding:8px 10px">ネットワーク部<br><b class="mono net" style="font-size:40px" id="s6nb"></b> ビット</div>
+      <div class="box h" style="flex:1;padding:8px 10px">ホスト部<br><b class="mono host" style="font-size:40px" id="s6hb"></b> ビット</div>
+      <div class="box" style="flex:1.4;padding:8px 10px">サブネットマスク<br><b class="mono hidv" style="font-size:34px" id="s6mask"></b></div>
+      <div class="box" style="flex:1.3;padding:8px 10px">接続できる台数<br><b class="mono k hidv" style="font-size:34px" id="s6hc"></b></div>
+    </div>
+    <div class="ctrl" style="margin-top:16px">
+      <button class="btn" id="s6bm">サブネットマスクを表示</button><button class="btn" id="s6bc">台数を表示</button>
+      <span style="font-size:24px;color:var(--sub)">スライダーを動かすと赤い線（区切り）が動きます。同じIPアドレスでも、区切りでネットワークの大きさが変わる。</span>
+    </div>
+  </div>
+</section>
+
+<!-- 7 サブネットマスク -->
+<section class="slide" data-title="サブネットマスクとは" data-demo="S7">
+  <div class="sh"><span class="tag">3 サブネットマスク</span><h2>サブネットマスク ＝ 区切りを表す32ビット</h2></div>
+  <div class="body">
+    <div class="brow"><div class="lb">IPアドレス<small>192.168.1.3/24</small></div><div class="bits32" id="s7a"></div></div>
+    <div class="brow frag" data-on="s7fill" style="margin-top:14px"><div class="lb">サブネット<br>マスク</div><div class="bits32" id="s7m"></div></div>
+    <div class="over fade" id="s7over" style="height:100px;margin-top:6px">
+      <div class="octv">11111111<b>255</b></div><div class="octv">11111111<b>255</b></div><div class="octv">11111111<b>255</b></div><div class="octv">00000000<b class="h">0</b></div>
+    </div>
+    <div class="frag" data-on="s7dec" style="font-size:40px;text-align:center;font-weight:bold">サブネットマスク <span class="mono k">255.255.255.0</span> ＝ <span class="mono k">/24</span>（同じ意味）</div>
+    <div class="box" style="margin-top:16px">
+      サブネットマスクは、<span class="net">ネットワーク部</span>を <span class="blank">1</span>、<span class="host">ホスト部</span>を <span class="blank">0</span> にした32ビットの値。
+      1は必ず<b>左から連続</b>して並ぶ。「/24」はその <span class="blank">1</span> の個数を表している。
+    </div>
+  </div>
+</section>
+
+<!-- 8 1の並びと10進数 -->
+<section class="slide" data-title="マスクの1オクテットの値" data-demo="S8">
+  <div class="sh"><span class="tag">3 サブネットマスク</span><h2>1が左から並ぶと、10進数ではいくつ？</h2></div>
+  <div class="body">
+    <div class="lamps" id="s8">
+      <div class="lamp"><div class="bulb"></div><div class="bit">0</div><div class="wt">128</div></div>
+      <div class="lamp"><div class="bulb"></div><div class="bit">0</div><div class="wt">64</div></div>
+      <div class="lamp"><div class="bulb"></div><div class="bit">0</div><div class="wt">32</div></div>
+      <div class="lamp"><div class="bulb"></div><div class="bit">0</div><div class="wt">16</div></div>
+      <div class="lamp"><div class="bulb"></div><div class="bit">0</div><div class="wt">8</div></div>
+      <div class="lamp"><div class="bulb"></div><div class="bit">0</div><div class="wt">4</div></div>
+      <div class="lamp"><div class="bulb"></div><div class="bit">0</div><div class="wt">2</div></div>
+      <div class="lamp"><div class="bulb"></div><div class="bit">0</div><div class="wt">1</div></div>
+    </div>
+    <div class="row">
+      <div class="col" style="flex:1.25">
+        <div class="ctrl"><button class="btn" id="s8m">1を減らす</button><button class="btn go" id="s8p">1を増やす</button><span style="font-size:22px;color:var(--sub)">ランプのクリックでも変わります</span></div>
+        <div class="box" style="margin-top:12px;font-size:28px">
+          2進数：<b class="mono" style="font-size:44px" id="s8b"></b>　10進数：<b class="mono k" style="font-size:56px" id="s8d"></b>
+          <div class="mono" id="s8e" style="font-size:26px;color:var(--sub)"></div>
+        </div>
+        <div class="box y" style="margin-top:12px;font-size:27px">
+          速く求めるコツ：<b>256 − 2<sup>（0の個数）</sup></b><br><b class="mono" id="s8e2" style="font-size:34px"></b>
+        </div>
+      </div>
+      <div class="col" style="flex:.95">
+        <table class="tb" id="s8t" style="width:100%">
+          <tr><th>1の個数</th><th>2進数</th><th>10進数</th></tr>
+          <tr data-k="1"><td>1</td><td class="m">1000 0000</td><td><span class="blank">128</span></td></tr>
+          <tr data-k="2"><td>2</td><td class="m">1100 0000</td><td><span class="blank">192</span></td></tr>
+          <tr data-k="3"><td>3</td><td class="m">1110 0000</td><td><span class="blank">224</span></td></tr>
+          <tr data-k="4"><td>4</td><td class="m">1111 0000</td><td><span class="blank">240</span></td></tr>
+          <tr data-k="5"><td>5</td><td class="m">1111 1000</td><td><span class="blank">248</span></td></tr>
+          <tr data-k="6"><td>6</td><td class="m">1111 1100</td><td><span class="blank">252</span></td></tr>
+          <tr data-k="7"><td>7</td><td class="m">1111 1110</td><td><span class="blank">254</span></td></tr>
+          <tr data-k="8"><td>8</td><td class="m">1111 1111</td><td><span class="blank">255</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 対応表 -->
+<section class="slide" data-title="/n とサブネットマスクの対応">
+  <div class="sh"><span class="tag">3 サブネットマスク</span><h2>/n とサブネットマスクの対応表</h2></div>
+  <div class="body">
+    <table class="tb" style="width:100%;font-size:32px">
+      <tr><th>表記</th><th>サブネットマスク</th><th>ホスト部のビット数</th><th>接続できる台数</th></tr>
+      <tr><td class="m">/8</td><td class="m">255.0.0.0</td><td>24</td><td class="m">16,777,214</td></tr>
+      <tr><td class="m">/16</td><td class="m"><span class="blank">255.255.0.0</span></td><td>16</td><td class="m"><span class="blank">65,534</span></td></tr>
+      <tr><td class="m">/24</td><td class="m"><span class="blank">255.255.255.0</span></td><td>8</td><td class="m"><span class="blank">254</span></td></tr>
+      <tr><td class="m">/25</td><td class="m"><span class="blank">255.255.255.128</span></td><td>7</td><td class="m"><span class="blank">126</span></td></tr>
+      <tr><td class="m">/26</td><td class="m"><span class="blank">255.255.255.192</span></td><td>6</td><td class="m"><span class="blank">62</span></td></tr>
+      <tr><td class="m">/27</td><td class="m"><span class="blank">255.255.255.224</span></td><td>5</td><td class="m"><span class="blank">30</span></td></tr>
+      <tr><td class="m">/28</td><td class="m"><span class="blank">255.255.255.240</span></td><td>4</td><td class="m"><span class="blank">14</span></td></tr>
+      <tr><td class="m">/30</td><td class="m"><span class="blank">255.255.255.252</span></td><td>2</td><td class="m"><span class="blank">2</span></td></tr>
+    </table>
+    <div class="row" style="margin-top:18px;font-size:27px">
+      <div class="col box">ホスト部のビット数 ＝ 32 − n</div>
+      <div class="col box">接続できる台数 ＝ 2<sup>（ホスト部のビット数）</sup> − 2</div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 AND演算 -->
+<section class="slide" data-title="AND演算で「マスク」する" data-demo="S10">
+  <div class="sh"><span class="tag">4 AND演算</span><h2>なぜ「マスク」？ ― AND演算で隠す</h2></div>
+  <div class="body">
+    <div class="row" style="align-items:flex-start">
+      <div class="box" style="flex:none;font-size:26px">
+        <b>AND演算（論理積）</b>
+        <table class="tb" style="margin-top:6px;font-size:26px">
+          <tr><th><i>x</i></th><th><i>y</i></th><th><i>x</i> AND <i>y</i></th></tr>
+          <tr><td>0</td><td>0</td><td><span class="blank" style="min-width:1.6em">0</span></td></tr>
+          <tr><td>0</td><td>1</td><td><span class="blank" style="min-width:1.6em">0</span></td></tr>
+          <tr><td>1</td><td>0</td><td><span class="blank" style="min-width:1.6em">0</span></td></tr>
+          <tr><td>1</td><td>1</td><td><span class="blank" style="min-width:1.6em">1</span></td></tr>
+        </table>
+      </div>
+      <div class="col" style="font-size:29px">
+        <div class="frag">両方が1のときだけ1になる。だから……</div>
+        <ul class="pts frag">
+          <li>マスクが <b class="net">1</b> の所 → IPアドレスのビットが<b>そのまま通る</b></li>
+          <li>マスクが <b class="host">0</b> の所 → 必ず <b>0 になる</b>（マスキングテープで隠すイメージ）</li>
+        </ul>
+        <div class="frag box y" style="font-size:25px;margin-top:6px">2026年度 本試験『情報Ⅰ』第2問B でも、画像の各点の4ビットをビットごとに AND・OR 演算して画像を重ねる問題が出ている。考え方は同じ。</div>
+      </div>
+    </div>
+    <div class="brow" style="margin-top:18px"><div class="lb">IPアドレス<small>192.168.1.3</small></div><div class="bits32" id="s10a"></div></div>
+    <div class="brow"><div class="lb">マスク<small>255.255.255.0</small></div><div class="bits32" id="s10m"></div></div>
+    <div class="frag" data-on="s10tape" style="font-size:24px;margin-left:210px;color:var(--sub)">▲ マスクが0の所をテープで隠す</div>
+    <div class="brow frag" data-on="s10res"><div class="lb">AND の結果<small id="s10rd"></small></div><div class="bits32" id="s10r"></div></div>
+  </div>
+</section>
+
+<!-- 11 AND計算機 -->
+<section class="slide" data-title="ネットワークアドレスを求める（AND計算機）" data-demo="S11">
+  <div class="sh"><span class="tag">4 AND演算</span><h2>IPアドレス AND マスク ＝ ネットワークアドレス</h2></div>
+  <div class="body">
+    <div class="ctrl">IPアドレス <input class="num" id="s11ip" value="192.168.1.3">
+      <input type="range" id="s11n" min="8" max="30" value="24" style="width:320px"><span class="nl" id="s11nl"></span></div>
+    <div class="ctrl" style="font-size:22px;margin-top:8px">例：<button class="btn s11p" data-ip="192.168.1.3" data-n="24">192.168.1.3/24</button><button class="btn s11p" data-ip="192.168.10.200" data-n="26">192.168.10.200/26</button><button class="btn s11p" data-ip="172.16.129.1" data-n="18">172.16.129.1/18</button></div>
+    <div class="brow" style="margin-top:30px"><div class="lb">IPアドレス<small id="s11ad"></small></div><div class="bits32" id="s11a"></div></div>
+    <div class="brow"><div class="lb">AND マスク<small id="s11md"></small></div><div class="bits32" id="s11m"></div></div>
+    <div style="margin:4px 0 4px 210px;width:1222px;border-top:5px solid var(--ink)"></div>
+    <div class="brow"><div class="lb">結果<small id="s11rd"></small></div><div class="bits32" id="s11r"></div></div>
+    <div class="ctrl" style="margin-top:20px"><button class="btn go" id="s11step">1ビットずつ計算</button><button class="btn" id="s11fast">一気に計算</button><button class="btn" id="s11clr">もとに戻す</button></div>
+    <div class="res" id="s11out" style="margin-top:14px">&nbsp;</div>
+  </div>
+</section>
+
+<!-- 12 台数 -->
+<section class="slide" data-title="使えるアドレスと台数" data-demo="S12">
+  <div class="sh"><span class="tag">5 台数と判定</span><h2>接続できる台数は「2<sup>ホスト部</sup> − 2」</h2></div>
+  <div class="body">
+    <div class="ctrl">IPアドレス <input class="num" id="s12ip" value="192.168.1.3">
+      <input type="range" id="s12n" min="8" max="30" value="24" style="width:360px"><span class="nl" id="s12nl"></span></div>
+    <div class="brow" style="margin-top:16px"><div class="lb" style="font-size:22px">ネットワーク<br>アドレス<small id="s12r0d"></small></div><div class="bits32" id="s12r0"></div></div>
+    <div class="brow"><div class="lb" style="font-size:22px">最初の機器<small id="s12r1d"></small></div><div class="bits32" id="s12r1"></div></div>
+    <div class="brow"><div class="lb" style="font-size:22px">　　⋮<br>最後の機器<small id="s12r2d"></small></div><div class="bits32" id="s12r2"></div></div>
+    <div class="brow"><div class="lb" style="font-size:22px">ブロードキャスト<br>アドレス<small id="s12r3d"></small></div><div class="bits32" id="s12r3"></div></div>
+    <div class="box" style="margin-top:12px;font-size:27px">
+      ホスト部が<b>すべて0</b> → <span class="blank">ネットワークアドレス</span>（ネットワークの番号）
+      <b>すべて1</b> → <span class="blank">ブロードキャストアドレス</span>（全員への一斉送信用）<br>
+      <span style="font-size:23px;color:var(--sub)">この2つは機器に割り当てない。サンプル問題では「すべてのビットが1である255は管理目的で使用する」と説明されている。</span>
+    </div>
+    <div class="frag box y" style="margin-top:10px;font-size:32px;text-align:center">
+      ホスト部 <b id="s12h"></b> ビット → 2<sup id="s12h2"></sup> ＝ <b id="s12p"></b> 通り　− 2 ＝ <b class="k" id="s12c" style="font-size:44px"></b> 台
+    </div>
+  </div>
+</section>
+
+<!-- 13 同じネットワーク？ -->
+<section class="slide" data-title="同じネットワーク？" data-demo="S13">
+  <div class="sh"><span class="tag">5 台数と判定</span><h2>2台は同じネットワーク？ ルータが必要？</h2></div>
+  <div class="body">
+    <div class="ctrl" style="font-size:26px">A <input class="num" id="s13a" value="192.168.1.10" style="width:290px"> B <input class="num" id="s13b" value="192.168.1.200" style="width:290px">
+      <input type="range" id="s13n" min="8" max="30" value="24" style="width:250px"><span class="nl" id="s13nl"></span>
+      <button class="btn go" id="s13go">判定する</button></div>
+    <div class="ctrl" style="font-size:22px;margin-top:8px">例：<button class="btn s13p" data-a="192.168.1.10" data-b="192.168.1.200" data-n="24">.1.10 と .1.200 /24</button><button class="btn s13p" data-a="192.168.1.10" data-b="192.168.2.10" data-n="24">.1.10 と .2.10 /24</button><button class="btn s13p" data-a="192.168.1.10" data-b="192.168.1.200" data-n="25">.1.10 と .1.200 /25</button><button class="btn s13p" data-a="192.168.1.10" data-b="192.168.2.10" data-n="16">.1.10 と .2.10 /16</button></div>
+    <div class="brow" style="margin-top:22px"><div class="lb">A<small id="s13ad"></small></div><div class="bits32" id="s13ra"><div class="divider" id="s13div"></div></div></div>
+    <div class="brow"><div class="lb">B<small id="s13bd"></small></div><div class="bits32" id="s13rb"></div></div>
+    <div class="res" id="s13out" style="margin-top:6px">&nbsp;</div>
+    <svg id="s13svg" width="1456" height="230" viewBox="0 0 1456 230"></svg>
+  </div>
+</section>
+
+<!-- 14 共通テスト型 -->
+<section class="slide" data-title="共通テスト型の問題">
+  <div class="sh"><span class="tag">6 共通テスト</span><h2>サンプル問題（2023年公表）問4 を解いてみよう</h2></div>
+  <div class="body" style="font-size:29px">
+    <p class="lead" style="font-size:27px;color:var(--sub)">会話文の要点（IPアドレス <b class="mono">192.168.1.3/24</b>。「/24」はネットワーク部のビット数）</p>
+    <div class="box" style="margin-bottom:12px">
+      <b>(1)</b> ホスト部は <b class="mono">[サ]</b> ビット。0 と、すべてのビットが1の 255 は使わないので、1〜254 の 254台を割り当てられる。
+      <div>答え　サ ＝ <span class="blank">8</span>　<span class="frag" style="font-size:25px;color:var(--sub)">32 − 24 ＝ 8 ／ 2<sup>8</sup> ＝ 256、256 − 2 ＝ 254</span></div>
+    </div>
+    <div class="box" style="margin-bottom:12px">
+      <b>(2)</b> <b class="mono">192.168.1.3/[シス]</b> のネットワークには、256×256 − 2 ＝ 65,534台 つなげられる。
+      <div>答え　シス ＝ <span class="blank">16</span>　<span class="frag" style="font-size:25px;color:var(--sub)">256×256 ＝ 2<sup>16</sup> → ホスト部16ビット → ネットワーク部 32 − 16 ＝ 16</span></div>
+    </div>
+    <div class="box">
+      <b>(3)</b> <b class="mono">172.16.129.1</b> と <b class="mono">172.16.160.1</b> が同じネットワークに属するとき、ネットワーク部は最大 <b class="mono">[セソ]</b> ビット。
+      <div>答え　セソ ＝ <span class="blank">18</span>　<span class="frag" style="font-size:25px;color:var(--sub)">2進数で上から何ビット同じかを数える → 次のスライドで確かめる</span></div>
+    </div>
+  </div>
+  <div class="src">大学入試センター『情報』サンプル問題（2023年公表）問4 の内容を要約</div>
+</section>
+
+<!-- 15 上から何ビット同じ？ -->
+<section class="slide" data-title="上から何ビット同じ？" data-demo="S15">
+  <div class="sh"><span class="tag">6 共通テスト</span><h2>2つのアドレスは、上から何ビット同じ？</h2></div>
+  <div class="body">
+    <div class="ctrl">A <input class="num" id="s15a" value="172.16.129.1"> B <input class="num" id="s15b" value="172.16.160.1">
+      <button class="btn go" id="s15go">上から比べる</button><button class="btn" id="s15clr">もとに戻す</button></div>
+    <div class="brow" style="margin-top:30px"><div class="lb">A<small id="s15ad"></small></div><div class="bits32" id="s15ra"></div></div>
+    <div class="brow"><div class="lb">B<small id="s15bd"></small></div><div class="bits32" id="s15rb"></div></div>
+    <div class="res" id="s15out" style="margin-top:14px">&nbsp;</div>
+    <div class="frag box y" style="margin-top:12px;font-size:28px">
+      手で解くコツ：最初の「172.16」は同じ → ここで <b>16ビット</b>。<br>
+      残りは第3オクテットだけ2進数にして比べる：129 ＝ <b class="mono">10<span class="k">0</span>0 0001</b>、160 ＝ <b class="mono">10<span class="k">1</span>0 0000</b> → 上から <b>2ビット</b>同じ<br>
+      → 16 ＋ 2 ＝ <b class="k">18</b>ビット（/18 ＝ 255.255.192.0）。これより長くすると2台は別のネットワークになる。
+    </div>
+  </div>
+</section>
+
+<!-- 16 練習問題 -->
+<section class="slide" data-title="練習問題" data-demo="S16">
+  <div class="sh"><span class="tag">6 共通テスト</span><h2>練習問題</h2></div>
+  <div class="body">
+    <div class="qtypes" id="qtypes"></div>
+    <div class="qbig" id="qq"></div>
+    <div class="qhint" id="qh"></div>
+    <div class="qans frag" id="qa"></div>
+    <div class="qexp frag" id="qe"></div>
+    <div class="ctrl" style="justify-content:center;margin-top:16px"><button class="btn" id="qshow">答えを見る</button><button class="btn go" id="qnext">次の問題（N）</button></div>
+  </div>
+  <div class="src">→ で答え・解説を表示。問題の種類はボタンで選べます（同じ種類だけを続けて出すこともできます）。</div>
+</section>
+
+<!-- 17 まとめ -->
+<section class="slide" data-title="まとめ">
+  <div class="sh"><span class="tag">まとめ</span><h2>まとめ</h2></div>
+  <div class="body sum">
+    <div class="bank"><span>ホスト部</span><span>AND</span><span>32</span><span>OR</span><span>ルータ</span><span>ネットワーク部</span><span>2</span><span>サブネットマスク</span><span>16</span><span>ネットワークアドレス</span></div>
+    <p>IPv4 のIPアドレスは <span class="blank">32</span> ビット。上位の <span class="blank">ネットワーク部</span> でどのネットワークかを、残りの <span class="blank">ホスト部</span> でその中のどの機器かを表す。</p>
+    <p>ネットワーク部を1、ホスト部を0にした32ビットの値を <span class="blank">サブネットマスク</span> という。/24 と 255.255.255.0 は同じ意味。</p>
+    <p>IPアドレスとサブネットマスクの <span class="blank">AND</span> 演算で <span class="blank">ネットワークアドレス</span> が求まる。これが違う機器どうしは <span class="blank">ルータ</span> を通して通信する。</p>
+    <p>ホスト部がすべて0とすべて1は使わないので、接続できる台数は 2<sup>（ホスト部のビット数）</sup> − <span class="blank">2</span> 台。</p>
+  </div>
+  <div class="src">語群のうち2つは使わない言葉です</div>
+</section>
+
+<div id="prog"></div>
+</div>
+
+<div id="ui">
+  <button id="bPrev" title="戻る（←）">◀</button><span id="pno"></span><button id="bNext" title="進む（→）">▶</button>
+  <button id="bMenu">目次</button><button id="bTheme">明暗</button><button id="bFull">全画面</button><button id="bHelp">？</button>
+</div>
+<div class="ov" id="ovMenu"><div class="ovp"><h3>目次（クリックで移動）</h3><ol id="menuList"></ol></div></div>
+<div class="ov" id="ovHelp"><div class="ovp"><h3>操作一覧</h3>
+<table>
+<tr><td><kbd>→</kbd> <kbd>スペース</kbd> <kbd>Enter</kbd> <kbd>PageDown</kbd></td><td>進む（空欄・アニメーションを順に表示してから次のスライドへ）</td></tr>
+<tr><td><kbd>←</kbd> <kbd>PageUp</kbd></td><td>戻る</td></tr>
+<tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>最初 / 最後のスライド</td></tr>
+<tr><td><kbd>F</kbd></td><td>全画面のオン・オフ</td></tr>
+<tr><td><kbd>M</kbd></td><td>目次</td></tr>
+<tr><td><kbd>B</kbd> <kbd>.</kbd></td><td>画面を黒くする（もう一度押すと戻る）</td></tr>
+<tr><td><kbd>D</kbd></td><td>明るい表示 / 暗い表示</td></tr>
+<tr><td><kbd>N</kbd></td><td>練習問題のスライドで、次の問題</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>入力欄から抜ける・画面を閉じる</td></tr>
+<tr><td>空欄をクリック</td><td>その空欄だけ答えを出す・隠す</td></tr>
+</table>
+<p style="margin:12px 0 0;color:#666">IPアドレスの入力欄に入力中は、矢印キーでスライドは進みません（Esc で抜けます）。<br>URLの末尾に <kbd>#6</kbd> のように番号をつけると、そのスライドから始められます。</p>
+</div></div>
+<div id="black"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const FONT='"BIZ UDPGothic","Meiryo",sans-serif';
+
+/* ---------- ビットの道具 ---------- */
+function z2h(s){return String(s).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[．。、，]/g,'.').replace(/\s/g,'');}
+function parseIP(s){const m=z2h(s).split('.');if(m.length!==4)return null;const a=m.map(x=>/^\d{1,3}$/.test(x)?+x:NaN);return a.some(x=>isNaN(x)||x>255)?null:a;}
+const toBits=a=>a.map(x=>x.toString(2).padStart(8,'0')).join('');
+const toIP=b=>[0,8,16,24].map(i=>parseInt(b.slice(i,i+8),2)).join('.');
+const maskB=n=>'1'.repeat(n)+'0'.repeat(32-n);
+const andB=(a,b)=>[...a].map((c,i)=>c==='1'&&b[i]==='1'?'1':'0').join('');
+const g4=s=>s.slice(0,4)+' '+s.slice(4);
+const nh=n=>i=>i<n?'n':'h';
+const fmt=x=>x.toLocaleString('ja-JP');
+function cells(el){
+  if(!el._c){let h='';for(let i=0;i<32;i++){h+='<span class="b"></span>';if(i===7||i===15||i===23)h+='<span class="dot">.</span>';}
+    el.insertAdjacentHTML('afterbegin',h);el._c=[...el.querySelectorAll('.b')];}
+  return el._c;
+}
+function paint(el,bits,cls){const c=cells(el);c.forEach((x,i)=>{x.textContent=bits&&bits[i]!==undefined?bits[i]:'';x.className='b '+(typeof cls==='function'?cls(i):(cls||''));});return c;}
+function setCell(x,v,cls,flip){x.textContent=v;if(cls!==undefined)x.className='b '+cls;if(flip){x.classList.remove('flip');void x.offsetWidth;x.classList.add('flip');}}
+function place(holder,bitsEl,ranges){const c=cells(bitsEl);[...holder.children].forEach((d,k)=>{const r=ranges[k];if(!r){d.style.display='none';return;}d.style.display='';
+  const L=c[r[0]].offsetLeft,R=c[r[1]].offsetLeft+c[r[1]].offsetWidth;d.style.left=L+'px';d.style.width=(R-L)+'px';});}
+function divAt(div,bitsEl,n){const c=cells(bitsEl);const L=c[n-1].offsetLeft+c[n-1].offsetWidth,R=c[n].offsetLeft;div.style.left=((L+R)/2-3)+'px';}
+const tok={};
+function seq(key){tok[key]=(tok[key]||0)+1;const t=tok[key];return (fn,ms)=>setTimeout(()=>{if(tok[key]===t)fn();},ms);}
+function stopAll(){for(const k in tok)tok[k]++;}
+function ipIn(id){const el=$(id),a=parseIP(el.value);el.classList.toggle('bad',!a);return a;}
+const OCTS=[[0,7],[8,15],[16,23],[24,31]];
+
+/* ---------- 画面の大きさ ---------- */
+const deck=$('#deck');
+function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);deck.style.transform=`translate(-50%,-50%) scale(${s})`;}
+addEventListener('resize',fit);fit();
+
+/* ---------- スライド送り ---------- */
+const slides=$$('.slide');let cur=0;
+const steps=i=>[...slides[i].querySelectorAll('.frag,.blank')];
+const demos={},acts={};
+function runActs(i){steps(i).forEach(e=>{const a=e.dataset.on;if(a&&acts[a])acts[a](e.classList.contains('shown'),true);});}
+function refresh(){const d=slides[cur].dataset.demo;if(d&&demos[d])demos[d]();runActs(cur);}
+function go(i,showAll){
+  if(i<0||i>=slides.length)return;
+  slides[cur].classList.remove('active');cur=i;slides[cur].classList.add('active');
+  if(showAll!==undefined)steps(cur).forEach(e=>e.classList.toggle('shown',showAll));
+  $('#pno').textContent=`${cur+1} / ${slides.length}`;
+  $('#prog').style.width=((cur+1)/slides.length*100)+'%';
+  history.replaceState(null,'','#'+(cur+1));
+  stopAll();refresh();
+}
+function next(){const f=steps(cur).find(e=>!e.classList.contains('shown'));
+  if(f){f.classList.add('shown');const a=f.dataset.on;if(a&&acts[a])acts[a](true,false);return;}go(cur+1,false);}
+function prev(){const sh=steps(cur).filter(e=>e.classList.contains('shown'));
+  if(sh.length){const f=sh[sh.length-1];f.classList.remove('shown');const a=f.dataset.on;if(a&&acts[a])acts[a](false,true);return;}go(cur-1,true);}
+$$('.blank').forEach(b=>b.addEventListener('click',()=>b.classList.toggle('shown')));
+$('#bNext').onclick=next;$('#bPrev').onclick=prev;
+function toggleFull(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{});}
+function toggleTheme(){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'':'dark';stopAll();refresh();}
+function closeOv(){$$('.ov').forEach(o=>o.classList.remove('show'));}
+$('#bFull').onclick=toggleFull;$('#bTheme').onclick=toggleTheme;
+$('#bMenu').onclick=()=>$('#ovMenu').classList.add('show');
+$('#bHelp').onclick=()=>$('#ovHelp').classList.add('show');
+$$('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeOv();}));
+slides.forEach((s,i)=>{const li=document.createElement('li');li.textContent=s.dataset.title;li.onclick=()=>{closeOv();go(i,false);};$('#menuList').appendChild(li);});
+addEventListener('keydown',e=>{
+  const t=e.target,tag=t.tagName;
+  if(e.key==='Escape'){closeOv();$('#black').classList.remove('show');if(document.activeElement)document.activeElement.blur();return;}
+  if(tag==='INPUT'&&t.type==='text')return;
+  if(tag==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
+  if($('#black').classList.contains('show')&&!['b','B','.'].includes(e.key)){$('#black').classList.remove('show');e.preventDefault();return;}
+  let h=true;
+  switch(e.key){
+    case'ArrowRight':case'ArrowDown':case' ':case'PageDown':case'Enter':next();break;
+    case'ArrowLeft':case'ArrowUp':case'PageUp':case'Backspace':prev();break;
+    case'Home':go(0,false);break;
+    case'End':go(slides.length-1,true);break;
+    case'f':case'F':toggleFull();break;
+    case'm':case'M':$('#ovMenu').classList.toggle('show');break;
+    case'b':case'B':case'.':$('#black').classList.toggle('show');break;
+    case'd':case'D':toggleTheme();break;
+    case'n':case'N':if(slides[cur].dataset.demo==='S16')newQ();else h=false;break;
+    case'?':case'h':case'H':$('#ovHelp').classList.toggle('show');break;
+    default:h=false;
+  }
+  if(h)e.preventDefault();
+});
+document.addEventListener('pointerup',e=>{if(e.target.type==='range')setTimeout(()=>e.target.blur(),0);});
+
+/* ---------- 1 タイトル ---------- */
+demos.T=()=>{const b=toBits([192,168,1,3]);const c=paint($('#t1'),'','e');const t=seq('t1');c.forEach((x,i)=>t(()=>setCell(x,b[i],nh(24)(i),true),300+i*40));};
+
+/* ---------- 2 ipconfig ---------- */
+acts.s2hl=on=>$('#s2m').classList.toggle('hl',on);
+
+/* ---------- 3 32ビット ---------- */
+let s3on=false;
+function s3draw(anim){
+  const a=ipIn('#s3ip');if(!a)return;
+  a.forEach((v,k)=>$('#s3o'+k).textContent=v);
+  const b=toBits(a),t=seq('s3');
+  if(!s3on){paint($('#s3b'),'','e');return;}
+  if(!anim){paint($('#s3b'),b,i=>b[i]==='1'?'one':'');return;}
+  const c=paint($('#s3b'),'','e');
+  c.forEach((x,i)=>t(()=>setCell(x,b[i],b[i]==='1'?'one':'',true),i*45));
+}
+demos.S3=()=>{paint($('#s3w'),[].concat(...Array(4).fill(['128','64','32','16','8','4','2','1'])),'w');place($('#s3over'),$('#s3b'),OCTS);s3draw(false);};
+$('#s3go').onclick=()=>{s3on=true;s3draw(true);};
+$('#s3hide').onclick=()=>{s3on=false;s3draw(false);};
+$('#s3ip').addEventListener('input',()=>s3draw(false));
+
+/* ---------- 5 /24 の意味 ---------- */
+const IP5=toBits([192,168,1,3]);
+demos.S5=()=>{paint($('#s5a'),IP5,nh(24));paint($('#s5b'),IP5,nh(24));place($('#s5br'),$('#s5a'),[[0,23],[24,31]]);};
+acts.s5z=(on,inst)=>{const c=paint($('#s5b'),IP5,nh(24));if(!on)return;const t=seq('s5');
+  for(let i=24;i<32;i++){if(inst)setCell(c[i],'0','h');else t(()=>setCell(c[i],'0','h',true),400+(i-24)*130);}};
+
+/* ---------- 6 区切りを動かす ---------- */
+let s6m=false,s6c=false;
+function s6(){
+  const n=+$('#s6n').value;$('#s6nl').textContent='/'+n;
+  const a=ipIn('#s6ip');if(!a)return;const b=toBits(a);
+  paint($('#s6a'),b,nh(n));paint($('#s6m'),maskB(n),nh(n));divAt($('#s6div'),$('#s6a'),n);
+  $('#s6ipd').textContent=a.join('.');$('#s6pre').textContent=a.join('.')+'/'+n;
+  $('#s6nb').textContent=n;$('#s6hb').textContent=32-n;$('#s6mask').textContent=toIP(maskB(n));$('#s6hc').textContent=fmt(2**(32-n)-2)+' 台';
+  $('#s6mrow').classList.toggle('hidv',!s6m);$('#s6mask').classList.toggle('hidv',!s6m);$('#s6hc').classList.toggle('hidv',!s6c);
+  $('#s6bm').classList.toggle('on',s6m);$('#s6bc').classList.toggle('on',s6c);
+}
+demos.S6=s6;
+$('#s6n').addEventListener('input',s6);$('#s6ip').addEventListener('input',s6);
+$('#s6bm').onclick=()=>{s6m=!s6m;s6();};$('#s6bc').onclick=()=>{s6c=!s6c;s6();};
+
+/* ---------- 7 サブネットマスク ---------- */
+demos.S7=()=>{paint($('#s7a'),IP5,nh(24));paint($('#s7m'),'','e');place($('#s7over'),$('#s7m'),OCTS);};
+acts.s7fill=(on,inst)=>{const m=maskB(24),c=paint($('#s7m'),'','e');if(!on)return;const t=seq('s7');
+  c.forEach((x,i)=>{if(inst)setCell(x,m[i],nh(24)(i));else t(()=>setCell(x,m[i],nh(24)(i),true),300+i*55);});};
+acts.s7dec=on=>$('#s7over').classList.toggle('show',on);
+
+/* ---------- 8 1の並び ---------- */
+let s8k=3;
+function s8(){
+  const L=$$('#s8 .lamp');L.forEach((l,i)=>{l.classList.toggle('on',i<s8k);l.querySelector('.bit').textContent=i<s8k?1:0;});
+  const v=s8k?256-2**(8-s8k):0,bits='1'.repeat(s8k)+'0'.repeat(8-s8k);
+  $('#s8b').textContent=g4(bits);$('#s8d').textContent=v;
+  $('#s8e').textContent=s8k?[128,64,32,16,8,4,2,1].slice(0,s8k).join(' + ')+' = '+v:'1が1つもない → 0';
+  $('#s8e2').textContent=s8k?`0が${8-s8k}個 → 256 − ${2**(8-s8k)} ＝ ${v}`:'0が8個 → 256 − 256 ＝ 0';
+  $$('#s8t tr[data-k]').forEach(r=>r.classList.toggle('cur',+r.dataset.k===s8k));
+}
+demos.S8=s8;
+$$('#s8 .lamp').forEach((l,i)=>l.onclick=()=>{s8k=(s8k===i+1)?i:i+1;s8();});
+$('#s8p').onclick=()=>{s8k=Math.min(8,s8k+1);s8();};$('#s8m').onclick=()=>{s8k=Math.max(0,s8k-1);s8();};
+
+/* ---------- 10 AND演算 ---------- */
+demos.S10=()=>{paint($('#s10a'),IP5,'');paint($('#s10m'),maskB(24),nh(24));paint($('#s10r'),'','e');$('#s10rd').textContent='';};
+acts.s10tape=(on,inst)=>{const c=cells($('#s10a'));c.forEach(x=>x.classList.remove('taped'));if(!on)return;const t=seq('s10t');
+  for(let i=24;i<32;i++){if(inst)c[i].classList.add('taped');else t(()=>c[i].classList.add('taped'),(i-24)*90);}};
+acts.s10res=(on,inst)=>{const r=andB(IP5,maskB(24)),c=paint($('#s10r'),'','e');$('#s10rd').textContent='';if(!on)return;const t=seq('s10r');
+  c.forEach((x,i)=>{if(inst)setCell(x,r[i],nh(24)(i));else t(()=>setCell(x,r[i],nh(24)(i),true),200+i*45);});
+  if(inst)$('#s10rd').textContent=toIP(r);else t(()=>$('#s10rd').textContent=toIP(r),200+32*45);};
+
+/* ---------- 11 AND計算機 ---------- */
+function s11reset(){
+  seq('s11');const n=+$('#s11n').value;$('#s11nl').textContent='/'+n;$('#s11md').textContent=toIP(maskB(n));
+  $('#s11rd').textContent='';$('#s11out').innerHTML='&nbsp;';
+  const a=ipIn('#s11ip');paint($('#s11m'),maskB(n),nh(n));paint($('#s11r'),'','e');
+  if(!a){paint($('#s11a'),'','e');$('#s11ad').textContent='';return null;}
+  paint($('#s11a'),toBits(a),'');$('#s11ad').textContent=a.join('.');return a;
+}
+function s11run(slow){
+  const a=s11reset();if(!a)return;const n=+$('#s11n').value;const r=andB(toBits(a),maskB(n));
+  const A=cells($('#s11a')),M=cells($('#s11m')),R=cells($('#s11r'));const t=seq('s11');const dt=slow?170:28;
+  const clear=()=>[A,M,R].forEach(C=>C.forEach(x=>x.classList.remove('cur')));
+  for(let i=0;i<32;i++)t(()=>{clear();A[i].classList.add('cur');M[i].classList.add('cur');setCell(R[i],r[i],nh(n)(i)+' cur',true);},i*dt);
+  t(()=>{clear();$('#s11rd').textContent=toIP(r);$('#s11out').innerHTML=`ネットワークアドレス：<b class="k mono">${toIP(r)}/${n}</b>`;},32*dt+120);
+}
+demos.S11=s11reset;
+$('#s11n').addEventListener('input',s11reset);$('#s11ip').addEventListener('input',s11reset);
+$('#s11step').onclick=()=>s11run(true);$('#s11fast').onclick=()=>s11run(false);$('#s11clr').onclick=s11reset;
+$$('.s11p').forEach(b=>b.onclick=()=>{$('#s11ip').value=b.dataset.ip;$('#s11n').value=b.dataset.n;s11reset();});
+
+/* ---------- 12 台数 ---------- */
+function s12(){
+  const n=+$('#s12n').value;$('#s12nl').textContent='/'+n;
+  const a=ipIn('#s12ip');if(!a)return;const b=toBits(a),h=32-n,net=b.slice(0,n);
+  [net+'0'.repeat(h),net+'0'.repeat(h-1)+'1',net+'1'.repeat(h-1)+'0',net+'1'.repeat(h)].forEach((bits,k)=>{
+    paint($('#s12r'+k),bits,nh(n));$('#s12r'+k+'d').textContent=toIP(bits);});
+  $('#s12h').textContent=h;$('#s12h2').textContent=h;$('#s12p').textContent=fmt(2**h);$('#s12c').textContent=fmt(2**h-2);
+}
+demos.S12=s12;
+$('#s12n').addEventListener('input',s12);$('#s12ip').addEventListener('input',s12);
+
+/* ---------- 13 同じネットワーク？ ---------- */
+function pcSVG(x,y,ip,col){return `<text x="${x}" y="${y}" font-size="64" text-anchor="middle">💻</text>
+  <text x="${x}" y="${y+40}" font-size="24" text-anchor="middle" fill="${col}" font-family='"BIZ UDGothic",Consolas,monospace' font-weight="bold">${ip}</text>`;}
+function s13draw(mode,A,B,netA,netB,n){
+  const ink=css('--ink'),net=css('--net'),soft=css('--net-soft'),sub=css('--sub'),navy=css('--navy'),bg=css('--bg');
+  const F=`font-family='${FONT}'`;let s='',pts=null;
+  if(mode==='none'){
+    s=pcSVG(330,120,'A','var(--ink)')+pcSVG(1126,120,'B','var(--ink)')+`<text x="728" y="120" font-size="80" text-anchor="middle" fill="${sub}" ${F}>？</text>`;
+  }else if(mode==='same'){
+    s=`<rect x="170" y="10" width="1116" height="210" rx="22" fill="${soft}" stroke="${net}" stroke-width="4" stroke-dasharray="14 8"/>
+      <text x="196" y="46" font-size="26" fill="${net}" font-weight="bold" ${F}>ネットワーク ${netA}/${n}</text>
+      <line x1="370" y1="100" x2="1086" y2="100" stroke="${sub}" stroke-width="6"/>
+      <rect x="648" y="70" width="160" height="60" rx="10" fill="${sub}"/><text x="728" y="110" font-size="26" fill="${bg}" text-anchor="middle" font-weight="bold" ${F}>スイッチ</text>`
+      +pcSVG(330,120,A,ink)+pcSVG(1126,120,B,ink);
+    pts=[[330,100],[1126,100]];
+  }else{
+    s=`<rect x="20" y="10" width="560" height="210" rx="22" fill="${soft}" stroke="${net}" stroke-width="4" stroke-dasharray="14 8"/>
+      <rect x="876" y="10" width="560" height="210" rx="22" fill="${soft}" stroke="${net}" stroke-width="4" stroke-dasharray="14 8"/>
+      <text x="44" y="46" font-size="24" fill="${net}" font-weight="bold" ${F}>${netA}/${n}</text>
+      <text x="900" y="46" font-size="24" fill="${net}" font-weight="bold" ${F}>${netB}/${n}</text>
+      <line x1="300" y1="100" x2="1156" y2="100" stroke="${sub}" stroke-width="6"/>
+      <rect x="648" y="55" width="160" height="90" rx="14" fill="${navy}"/><text x="728" y="112" font-size="30" fill="${bg}" text-anchor="middle" font-weight="bold" ${F}>ルータ</text>`
+      +pcSVG(300,120,A,ink)+pcSVG(1156,120,B,ink);
+    pts=[[300,100],[728,100],[1156,100]];
+  }
+  $('#s13svg').innerHTML=s+(pts?`<circle id="pk" r="15" cx="${pts[0][0]}" cy="${pts[0][1]}" fill="${css('--accent')}" stroke="#fff" stroke-width="3"/>`:'');
+  if(!pts)return;
+  tok.pk=(tok.pk||0)+1;const my=tok.pk;const segs=[];let tot=0;
+  for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);segs.push(d);tot+=d;}
+  const T=pts.length>2?2600:1600,st=performance.now(),dot=$('#pk');
+  (function f(now){if(tok.pk!==my)return;let p=Math.min(1,(now-st)/T)*tot,i=0;
+    while(i<segs.length-1&&p>segs[i]){p-=segs[i];i++;}
+    const r=Math.min(1,p/segs[i]);dot.setAttribute('cx',pts[i][0]+(pts[i+1][0]-pts[i][0])*r);dot.setAttribute('cy',pts[i][1]+(pts[i+1][1]-pts[i][1])*r);
+    if(now-st<T)requestAnimationFrame(f);})(st);
+}
+function s13reset(){
+  seq('s13');tok.pk=(tok.pk||0)+1;const n=+$('#s13n').value;$('#s13nl').textContent='/'+n;$('#s13out').innerHTML='&nbsp;';
+  const a=ipIn('#s13a'),b=ipIn('#s13b');
+  paint($('#s13ra'),a?toBits(a):'',a?nh(n):'e');paint($('#s13rb'),b?toBits(b):'',b?nh(n):'e');divAt($('#s13div'),$('#s13ra'),n);
+  $('#s13ad').textContent=a?a.join('.'):'';$('#s13bd').textContent=b?b.join('.'):'';
+  s13draw('none');return a&&b?[a,b,n]:null;
+}
+function s13run(){
+  const v=s13reset();if(!v)return;const[a,b,n]=v;const A=cells($('#s13ra')),B=cells($('#s13rb'));const ab=toBits(a),bb=toBits(b);const t=seq('s13');
+  let diff=-1;for(let i=0;i<n;i++)if(ab[i]!==bb[i]){diff=i;break;}
+  const last=diff<0?n-1:diff;
+  for(let i=0;i<=last;i++)t(()=>{const c=ab[i]===bb[i]?'ok':'ng';A[i].className='b '+c;B[i].className='b '+c;},i*55);
+  if(diff>=0)t(()=>{for(let i=diff+1;i<32;i++){A[i].classList.add('dim');B[i].classList.add('dim');}},last*55+60);
+  else t(()=>{for(let i=n;i<32;i++){A[i].classList.add('dim');B[i].classList.add('dim');}},last*55+60);
+  const na=toIP(andB(ab,maskB(n))),nb=toIP(andB(bb,maskB(n)));
+  t(()=>{
+    if(diff<0){$('#s13out').innerHTML=`ネットワーク部がすべて同じ → <span class="net">同じネットワーク</span>（ルータを通らずに届く）`;s13draw('same',a.join('.'),b.join('.'),na,nb,n);}
+    else{$('#s13out').innerHTML=`上から${diff+1}ビット目がちがう → <span class="k">別のネットワーク</span>（ルータを通る）`;s13draw('diff',a.join('.'),b.join('.'),na,nb,n);}
+  },last*55+400);
+}
+demos.S13=s13reset;
+['#s13a','#s13b','#s13n'].forEach(id=>$(id).addEventListener('input',s13reset));
+$('#s13go').onclick=s13run;
+$$('.s13p').forEach(b=>b.onclick=()=>{$('#s13a').value=b.dataset.a;$('#s13b').value=b.dataset.b;$('#s13n').value=b.dataset.n;s13reset();});
+
+/* ---------- 15 上から何ビット同じ？ ---------- */
+function s15reset(){
+  seq('s15');$('#s15out').innerHTML='&nbsp;';const a=ipIn('#s15a'),b=ipIn('#s15b');
+  paint($('#s15ra'),a?toBits(a):'',a?'':'e');paint($('#s15rb'),b?toBits(b):'',b?'':'e');
+  $('#s15ad').textContent=a?a.join('.'):'';$('#s15bd').textContent=b?b.join('.'):'';return a&&b?[a,b]:null;
+}
+function s15run(){
+  const v=s15reset();if(!v)return;const ab=toBits(v[0]),bb=toBits(v[1]);const A=cells($('#s15ra')),B=cells($('#s15rb'));const t=seq('s15');
+  let k=0;while(k<32&&ab[k]===bb[k])k++;
+  const dt=90;
+  for(let i=0;i<Math.min(k+1,32);i++)t(()=>{const c=i<k?'ok':'ng';A[i].className='b '+c;B[i].className='b '+c;},i*dt);
+  t(()=>{for(let i=k+1;i<32;i++){A[i].classList.add('dim');B[i].classList.add('dim');}
+    $('#s15out').innerHTML=k===32?'32ビットすべて同じ（同じアドレス）':
+      `上から <span class="k">${k}</span> ビットが同じ → ネットワーク部は最大 <span class="k">${k}</span> ビット <span style="font-size:28px;color:var(--sub)">（/${k} ＝ ${toIP(maskB(k))}）</span>`;},Math.min(k+1,32)*dt+150);
+}
+demos.S15=s15reset;
+['#s15a','#s15b'].forEach(id=>$(id).addEventListener('input',s15reset));
+$('#s15go').onclick=s15run;$('#s15clr').onclick=s15reset;
+
+/* ---------- 16 練習問題 ---------- */
+const QT=[['m','/n → マスク'],['p','マスク → /n'],['na','ネットワークアドレス'],['hc','接続できる台数'],['sn','同じネットワーク？'],['lcp','最大何ビット？']];
+const qOn=new Set(QT.map(x=>x[0]));
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=arr=>arr[rnd(0,arr.length-1)];
+function randBits(n){let s='';for(let i=0;i<n;i++)s+=Math.random()<.5?'0':'1';return s;}
+function randIP(){const t=rnd(0,2);return t===0?[192,168,rnd(0,255),rnd(1,254)]:t===1?[172,rnd(16,31),rnd(0,255),rnd(1,254)]:[10,rnd(0,255),rnd(0,255),rnd(1,254)];}
+function hostOK(bits,n){const h=bits.slice(n);return /0/.test(h)&&/1/.test(h);}
+function randHostIP(n){let b;do{b=toBits(randIP());}while(!hostOK(b,n));return b;}
+function octExp(b,m,o){return `第${o+1}オクテット：${g4(b.slice(8*o,8*o+8))} AND ${g4(m.slice(8*o,8*o+8))} ＝ ${g4(andB(b,m).slice(8*o,8*o+8))}（${parseInt(andB(b,m).slice(8*o,8*o+8),2)}）`;}
+QT.forEach(([k,lab])=>{const b=document.createElement('button');b.className='btn on';b.textContent=lab;b.onclick=()=>{
+  if(qOn.has(k)){if(qOn.size>1)qOn.delete(k);}else qOn.add(k);b.classList.toggle('on',qOn.has(k));newQ();};$('#qtypes').appendChild(b);});
+function newQ(){
+  const t=pick([...qOn]);let q,hint,ans,exp;
+  if(t==='m'){const n=rnd(8,30);q='/'+n;hint='サブネットマスクを10進数で書くと？';ans=toIP(maskB(n));exp=`1が${n}個：`+toIP(maskB(n)).split('.').map((v,o)=>g4(maskB(n).slice(8*o,8*o+8))).join(' . ');}
+  else if(t==='p'){const n=rnd(8,30);q=toIP(maskB(n));hint='/○○ で表すと？（1は何個？）';ans='/'+n;exp=maskB(n).match(/.{8}/g).map(g4).join(' . ');}
+  else if(t==='na'){const n=pick([16,18,20,22,24,25,26,27,28,29]);const b=randHostIP(n),m=maskB(n);q=toIP(b)+'/'+n;hint='ネットワークアドレスは？';ans=toIP(andB(b,m))+'/'+n;
+    exp=n%8===0?`上位${n/8}個の数はそのまま、残りを0にする`:octExp(b,m,Math.floor(n/8))+(n<24?'、後ろは0':'');}
+  else if(t==='hc'){const n=rnd(16,30);q='/'+n;hint='このネットワークに接続できる機器は何台？';ans=fmt(2**(32-n)-2)+' 台';exp=`ホスト部 ${32-n} ビット → 2<sup>${32-n}</sup> − 2 ＝ ${fmt(2**(32-n))} − 2`;}
+  else if(t==='sn'){const n=pick([16,20,22,24,25,26,27,28]);const ab=randHostIP(n);const same=Math.random()<.5;let bb;
+    do{if(same)bb=ab.slice(0,n)+randBits(32-n);else{const k=rnd(Math.max(8,n-7),n-1);bb=ab.slice(0,k)+(ab[k]==='1'?'0':'1')+ab.slice(k+1,n)+randBits(32-n);}}while(bb===ab||!hostOK(bb,n));
+    q=`${toIP(ab)} と ${toIP(bb)}（/${n}）`;hint='2台は同じネットワーク？';ans=same?'同じネットワーク':'別のネットワーク';
+    exp=`ネットワークアドレス：${toIP(andB(ab,maskB(n)))} と ${toIP(andB(bb,maskB(n)))}`;}
+  else{const ab=toBits(randIP());const k=rnd(17,28);const bb=ab.slice(0,k)+(ab[k]==='1'?'0':'1')+randBits(31-k);const o=Math.floor(k/8);
+    q=`${toIP(ab)} と ${toIP(bb)}`;hint='同じネットワークにするとき、ネットワーク部は最大何ビット？';ans=k+' ビット';
+    exp=`第${o+1}オクテット：${g4(ab.slice(8*o,8*o+8))} と ${g4(bb.slice(8*o,8*o+8))} → 上から${k-8*o}ビット同じ → ${8*o} ＋ ${k-8*o} ＝ ${k}`;}
+  const qq=$('#qq');qq.textContent=q;qq.style.fontSize=(q.length>30?56:q.length>18?72:96)+'px';
+  $('#qh').textContent=hint;$('#qa').textContent=ans;$('#qe').innerHTML=exp;
+  $('#qa').classList.remove('shown');$('#qe').classList.remove('shown');
+}
+demos.S16=()=>{if(!$('#qq').textContent)newQ();};
+$('#qnext').onclick=newQ;
+$('#qshow').onclick=()=>{$('#qa').classList.add('shown');$('#qe').classList.add('shown');};
+
+/* ---------- 起動 ---------- */
+const start=Math.min(Math.max(parseInt(location.hash.slice(1))||1,1),slides.length)-1;
+slides[0].classList.add('active');go(start,false);
+</script>
+</body>
+</html>

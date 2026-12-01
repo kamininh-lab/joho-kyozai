@@ -1,0 +1,905 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>デジタルとアナログ（提示用）</title>
+<style>
+:root{
+  --frame:#2b2f38; --bg:#fbfaf6; --card:#ffffff; --ink:#1d2433; --sub:#5d6678; --line:#d3d8e1;
+  --navy:#1f3a68; --accent:#e8892b; --ana:#e06a12; --ana-soft:#fde7d4; --dig:#1d6fd6; --dig-soft:#dbe9fb;
+  --red:#d42b2b; --ok:#13915a; --hl:#fff1a8; --lamp:#ffd23a;
+}
+:root[data-theme=dark]{
+  --frame:#000; --bg:#151a23; --card:#1f2633; --ink:#eef1f6; --sub:#a9b2c2; --line:#3a4354;
+  --navy:#a9c8ff; --accent:#ffad5c; --ana:#ff9545; --ana-soft:#3d2817; --dig:#62a8ff; --dig-soft:#172b46;
+  --red:#ff6d6d; --ok:#4cd391; --hl:#5a4f12; --lamp:#ffd23a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--frame);overflow:hidden}
+body{font-family:"BIZ UDPGothic","BIZ UDPゴシック","Meiryo","Yu Gothic",sans-serif;color:var(--ink)}
+.mono{font-family:"BIZ UDGothic","BIZ UDゴシック","Consolas",monospace}
+button{font:inherit;cursor:pointer}
+#deck{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;background:var(--bg);overflow:hidden}
+#prog{position:absolute;left:0;bottom:0;height:6px;background:var(--accent);transition:width .3s}
+.slide{position:absolute;inset:0;padding:40px 72px 44px;display:none;flex-direction:column}
+.slide.active{display:flex}
+.sh{display:flex;align-items:center;gap:22px;border-bottom:4px solid var(--navy);padding-bottom:12px;margin-bottom:24px;flex:none}
+.sh .tag{background:var(--navy);color:var(--bg);font-size:26px;padding:6px 16px;border-radius:8px;white-space:nowrap}
+.sh h2{margin:0;font-size:52px;color:var(--navy);line-height:1.2}
+.src{position:absolute;left:72px;bottom:12px;font-size:19px;color:var(--sub)}
+.body{flex:1;min-height:0;font-size:34px;line-height:1.55;position:relative}
+.lead{font-size:30px;color:var(--sub);margin:0 0 14px}
+.ana{color:var(--ana)} .dig{color:var(--dig)}
+b.k{color:var(--red)}
+/* 順に見せる */
+.frag{opacity:0;transform:translateY(12px);transition:opacity .35s,transform .35s}
+.frag.shown{opacity:1;transform:none}
+.blank{display:inline-block;min-width:3.4em;padding:0 .25em;margin:0 .1em;border-bottom:4px solid var(--ink);text-align:center;
+  color:transparent;cursor:pointer;line-height:1.25;transition:color .3s,background .3s;border-radius:4px 4px 0 0}
+.blank:hover{background:var(--hl)}
+.blank.shown{color:var(--red);font-weight:bold}
+/* 部品 */
+.row{display:flex;gap:28px}
+.col{flex:1;min-width:0}
+.box{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:22px 28px}
+.box.a{border-color:var(--ana)} .box.d{border-color:var(--dig)}
+.box h3{margin:0 0 10px;font-size:40px}
+.btn{background:var(--card);color:var(--ink);border:3px solid var(--navy);border-radius:12px;padding:8px 22px;font-size:28px}
+.btn:hover{background:var(--navy);color:var(--bg)}
+.btn.on{background:var(--navy);color:var(--bg)}
+.ctrl{display:flex;align-items:center;gap:18px;font-size:28px;flex-wrap:wrap}
+input[type=range]{width:360px;accent-color:var(--navy);height:30px}
+input.num{font:inherit;font-size:34px;width:200px;padding:4px 12px;border:3px solid var(--navy);border-radius:10px;background:var(--card);color:var(--ink);font-family:"BIZ UDGothic","Consolas",monospace}
+ul.pts{margin:0;padding-left:1.1em} ul.pts li{margin:.25em 0}
+/* タイトル */
+.title{justify-content:center;align-items:center;text-align:center}
+.title .kicker{font-size:34px;color:var(--sub);letter-spacing:.1em}
+.title h1{font-size:120px;margin:20px 0 6px;color:var(--navy);letter-spacing:.05em}
+.title .subt{font-size:52px;color:var(--accent);font-weight:bold}
+.title svg{margin-top:40px}
+.title .tfoot{position:absolute;bottom:40px;left:0;right:0;font-size:24px;color:var(--sub)}
+/* カード */
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:10px}
+.card{background:var(--card);border:3px solid var(--line);border-radius:18px;height:200px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;font-size:38px;font-weight:bold;cursor:pointer;text-align:center;line-height:1.3;padding:10px;transition:background .3s,border-color .3s}
+.card .ic{font-size:54px;line-height:1}
+.card .ans{font-size:30px;margin-top:8px;padding:2px 16px;border-radius:30px;visibility:hidden}
+.card.open .ans{visibility:visible}
+.card.open[data-k=ana]{background:var(--ana-soft);border-color:var(--ana)} .card[data-k=ana] .ans{background:var(--ana);color:#fff}
+.card.open[data-k=dig]{background:var(--dig-soft);border-color:var(--dig)} .card[data-k=dig] .ans{background:var(--dig);color:#fff}
+.card.open[data-k=both]{background:var(--hl);border-color:var(--accent)} .card[data-k=both] .ans{background:var(--accent);color:#fff;font-size:24px}
+/* 時計 */
+.clockwrap{display:flex;gap:60px;justify-content:center;align-items:center}
+.dclock{font-size:150px;background:#10151c;color:#59f0a0;padding:30px 50px;border-radius:24px;letter-spacing:.04em;font-family:"Consolas","BIZ UDGothic",monospace}
+.cl-label{text-align:center;font-size:34px;margin-top:14px}
+/* AD/DA */
+.flow{display:flex;align-items:stretch;gap:0;margin-top:10px}
+.node{flex:1;min-width:0;overflow:hidden;background:var(--card);border:3px solid var(--line);border-radius:18px;padding:14px 10px;text-align:center;font-size:30px;line-height:1.35;display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-height:250px}
+.node .ic{font-size:60px;line-height:1.1}
+.node.cv{background:var(--hl);border-color:var(--accent)}
+.node .small{font-size:23px;color:var(--sub)}
+.arrow{width:46px;display:flex;align-items:center;justify-content:center;font-size:44px;color:var(--sub);flex:none}
+.bits{width:100%;overflow:hidden;white-space:nowrap;font-size:30px;color:var(--dig);font-weight:bold}
+.bits span{display:inline-block;animation:flow 6s linear infinite}
+@keyframes flow{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+/* 重み */
+.digits{display:flex;gap:10px;justify-content:center}
+.dg{width:110px;text-align:center}
+.dg .v{font-size:84px;font-weight:bold;background:var(--card);border:3px solid var(--line);border-radius:14px;line-height:1.25}
+.dg .w{font-size:28px;color:var(--sub);margin-top:6px}
+.dg .w b{color:var(--ink);font-size:32px}
+/* ランプ */
+.lamps{display:flex;gap:18px;justify-content:center;margin:6px 0 10px}
+.lamp{width:150px;text-align:center;cursor:pointer;user-select:none}
+.lamp .bulb{width:120px;height:120px;margin:0 auto;border-radius:50%;background:#555c68;border:6px solid #3b414b;transition:background .15s,box-shadow .15s}
+.lamp.on .bulb{background:var(--lamp);border-color:#e0a800;box-shadow:0 0 40px 10px rgba(255,210,58,.7)}
+.lamp .bit{font-size:58px;font-weight:bold;margin-top:4px}
+.lamp .wt{font-size:30px;color:var(--sub)}
+.lamp .wt small{font-size:22px}
+.lamp.gap{margin-left:30px}
+.readout{display:flex;gap:26px;justify-content:center;align-items:stretch}
+.readout .box{text-align:center;padding:12px 30px}
+.readout .lab{font-size:26px;color:var(--sub)}
+.readout .val{font-size:64px;font-weight:bold}
+#lampExpr{font-size:32px;text-align:center;margin-top:12px;min-height:50px}
+#lampTask{font-size:34px;text-align:center;min-height:50px;font-weight:bold}
+/* 筆算 */
+.divbox{display:inline-grid;grid-template-columns:70px auto 200px;font-size:60px;line-height:1.35;font-family:"BIZ UDGothic","Consolas",monospace}
+.divbox>div{padding:0 12px}
+.divbox .dv{border-left:5px solid var(--ink);border-bottom:5px solid var(--ink);border-bottom-left-radius:22px;text-align:right;min-width:170px}
+.divbox .nb{text-align:right;min-width:170px}
+.divbox .r{color:var(--red);font-weight:bold}
+.divbox .hide{visibility:hidden}
+/* パターン */
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+.chip{background:var(--dig-soft);border:2px solid var(--dig);border-radius:8px;padding:0 8px;font-family:"BIZ UDGothic","Consolas",monospace}
+table.tb{border-collapse:collapse;font-size:30px}
+table.tb td,table.tb th{border:2px solid var(--line);padding:4px 14px;text-align:center}
+table.tb th{background:var(--navy);color:var(--bg);font-weight:normal}
+table.tb td.cur{background:var(--hl);font-weight:bold}
+/* 16進表 */
+.hexwrap{display:flex;gap:20px}
+table.hx{border-collapse:collapse;font-size:30px;font-family:"BIZ UDGothic","Consolas",monospace}
+table.hx td,table.hx th{border:2px solid var(--line);padding:2px 18px;text-align:center}
+table.hx th{background:var(--navy);color:var(--bg);font-family:"BIZ UDPGothic","Meiryo",sans-serif;font-weight:normal;font-size:26px}
+table.hx tr{cursor:pointer}
+table.hx tr.sel td{background:var(--hl)}
+table.hx td.h{font-weight:bold;color:var(--dig)}
+table.hx td.h.af{color:var(--red)}
+/* 変換 */
+.conv{display:grid;grid-template-columns:auto 1fr;gap:16px 24px;align-items:center;font-size:34px}
+.conv input{width:100%;max-width:520px}
+.groups{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.grp{text-align:center}
+.grp .gb{font-size:50px;padding:4px 14px;border-radius:12px;font-family:"BIZ UDGothic","Consolas",monospace}
+.grp .ga{font-size:26px;color:var(--sub)}
+.grp .gh{font-size:60px;font-weight:bold;color:var(--dig)}
+.grp:nth-child(odd) .gb{background:var(--dig-soft)} .grp:nth-child(even) .gb{background:var(--ana-soft)}
+/* ページの角 */
+.page{width:420px;height:560px;background:#fff;border:3px solid #c9cdd5;border-radius:6px;position:relative;box-shadow:6px 8px 0 rgba(0,0,0,.15)}
+.page .ln{height:14px;background:#e6e8ec;border-radius:7px;margin:26px 34px 0}
+.page .corner{position:absolute;left:0;bottom:0;background:#1f3a68;color:#fff;padding:10px 18px;border-top-right-radius:16px;text-align:left}
+.page .corner .h{font-size:56px;font-weight:bold;line-height:1.05;font-family:"BIZ UDGothic","Consolas",monospace}
+.page .corner .b{font-size:24px;font-family:"BIZ UDGothic","Consolas",monospace}
+/* クイズ */
+.qtypes{display:flex;gap:12px;flex-wrap:wrap}
+.qbig{font-size:96px;font-weight:bold;text-align:center;margin:34px 0 10px;font-family:"BIZ UDGothic","Consolas",monospace}
+.qhint{font-size:34px;text-align:center;color:var(--sub)}
+.qans{font-size:64px;text-align:center;color:var(--red);font-weight:bold;min-height:90px;font-family:"BIZ UDGothic","Consolas",monospace}
+.qexp{font-size:32px;text-align:center;color:var(--sub);min-height:50px}
+/* まとめ */
+.bank{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:22px}
+.bank span{border:3px solid var(--navy);border-radius:30px;padding:2px 22px;font-size:30px}
+.sum p{margin:0 0 18px;font-size:36px}
+/* 操作 */
+#ui{position:fixed;right:12px;bottom:12px;display:flex;gap:6px;align-items:center;opacity:.35;background:#222a;padding:4px 6px;border-radius:10px;transition:opacity .2s;z-index:10}
+#ui:hover{opacity:1}
+#ui button{background:#ffffffee;border:1px solid #888;border-radius:8px;padding:6px 12px;font-size:15px;color:#222}
+#pno{color:#fff;font-size:15px;padding:0 6px;font-family:Consolas,monospace}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:20}
+.ov.show{display:flex}
+.ovp{background:#fff;color:#222;border-radius:14px;padding:24px 32px;max-height:88vh;overflow:auto;min-width:420px;font-size:18px}
+.ovp h3{margin:0 0 12px}
+.ovp ol{margin:0;padding-left:2em;columns:2;column-gap:40px}
+.ovp li{margin:4px 0;cursor:pointer}
+.ovp li:hover{color:#1d6fd6;text-decoration:underline}
+.ovp table td{padding:3px 14px 3px 0}
+.ovp kbd{background:#eee;border:1px solid #bbb;border-radius:4px;padding:0 6px;font-family:Consolas,monospace}
+#black{position:fixed;inset:0;background:#000;display:none;z-index:30}
+#black.show{display:block}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- 1 タイトル -->
+<section class="slide title" data-title="タイトル">
+  <div class="kicker">情報Ⅰ　第3章　情報のデジタル化</div>
+  <h1>デジタルとアナログ</h1>
+  <div class="subt">2進数・16進数</div>
+  <svg id="tdeco" width="1100" height="190" viewBox="0 0 1100 190"></svg>
+  <div class="tfoot">→ / スペース：進む　← ：戻る　F：全画面　M：目次　B：画面を黒く　D：明暗　? ：操作一覧</div>
+</section>
+
+<!-- 2 分けてみよう -->
+<section class="slide" data-title="アナログ？デジタル？">
+  <div class="sh"><span class="tag">1 アナログとデジタル</span><h2>アナログ？ デジタル？ 分けてみよう</h2></div>
+  <div class="body">
+    <p class="lead">カードをクリックすると答えが出ます。先に予想させてから開きましょう。</p>
+    <div class="cards" id="cards">
+      <div class="card" data-k="ana"><span class="ic">🕰️</span>針の時計<span class="ans">アナログ</span></div>
+      <div class="card" data-k="dig"><span class="ic">⌚</span>数字の時計<span class="ans">デジタル</span></div>
+      <div class="card" data-k="ana"><span class="ic">🌡️</span>液の温度計<span class="ans">アナログ</span></div>
+      <div class="card" data-k="dig"><span class="ic">🤒</span>電子体温計<span class="ans">デジタル</span></div>
+      <div class="card" data-k="ana"><span class="ic">⚖️</span>針の体重計<span class="ans">アナログ</span></div>
+      <div class="card" data-k="dig"><span class="ic">💿</span>音楽CDの音<span class="ans">デジタル</span></div>
+      <div class="card" data-k="ana"><span class="ic">🎶</span>レコードの音<span class="ans">アナログ</span></div>
+      <div class="card" data-k="both"><span class="ic">📱</span>スマホに出る<br>「針の時計」<span class="ans">見た目はアナログ・中身はデジタル</span></div>
+    </div>
+    <div class="ctrl" style="margin-top:22px"><button class="btn" id="cardsAll">すべて開く</button><button class="btn" id="cardsReset">もとに戻す</button></div>
+  </div>
+</section>
+
+<!-- 3 定義 -->
+<section class="slide" data-title="アナログとデジタルのちがい">
+  <div class="sh"><span class="tag">1 アナログとデジタル</span><h2>アナログとデジタルのちがい</h2></div>
+  <div class="body">
+    <div class="row">
+      <div class="col box a">
+        <h3 class="ana">アナログ</h3>
+        温度や時間のように<span class="blank">連続</span>して変化する量を、時計の<span class="blank">針</span>の位置や温度計の液の長さのように、<b>連続した量</b>で表す。
+      </div>
+      <div class="col box d">
+        <h3 class="dig">デジタル</h3>
+        連続して変化する量を、一定の<span class="blank">間隔</span>で区切り、<span class="blank">数値</span>（数字）で表す。値はとびとびなので<span class="blank">離散値</span>ともいう。
+      </div>
+    </div>
+    <div class="box frag" style="margin-top:28px">
+      コンピュータは、電圧の高い・低いのような<b class="k">2つの状態</b>を「<b class="k">0</b>」と「<b class="k">1</b>」に対応させて、すべての情報を表している。<br>
+      <span style="color:var(--sub)">→ だから、アナログのデータはそのままでは扱えない。デジタルにする必要がある。</span>
+    </div>
+  </div>
+  <div class="src">教科書『最新情報Ⅰ』第3章 p.68〜69</div>
+</section>
+
+<!-- 4 連続ととびとび -->
+<section class="slide" data-title="連続した量と、とびとびの数値" data-demo="A">
+  <div class="sh"><span class="tag">1 アナログとデジタル</span><h2>連続した量と、とびとびの数値</h2></div>
+  <div class="body">
+    <canvas id="cvA"></canvas>
+    <div class="ctrl" style="margin-top:6px">
+      <button class="btn on" id="tgA">アナログ</button><button class="btn on" id="tgD">デジタル</button>
+      <span style="margin-left:20px">区切り：粗い</span><input type="range" id="rgA" min="0" max="5" value="1"><span>細かい</span>
+      <b id="lbA" style="color:var(--dig)"></b>
+    </div>
+    <div class="row" style="margin-top:12px;gap:20px">
+      <div class="col box a" style="padding:10px 22px;font-size:30px"><span id="tA"></span>のアナログの値：<b class="ana mono" id="vA" style="font-size:40px"></b><br><span style="font-size:24px;color:var(--sub)">いくらでも細かく読める（連続）</span></div>
+      <div class="col box d" style="padding:10px 22px;font-size:30px">デジタルの値：<b class="dig mono" id="vD" style="font-size:40px"></b><br><span style="font-size:24px;color:var(--sub)" id="vDn"></span></div>
+    </div>
+  </div>
+  <div class="src">グラフの上でマウスを動かすと、その時刻の値が出ます（ある日の気温のイメージ）</div>
+</section>
+
+<!-- 5 時計 -->
+<section class="slide" data-title="同じ時刻を2つの方法で" data-demo="clock">
+  <div class="sh"><span class="tag">1 アナログとデジタル</span><h2>同じ時刻を、2つの方法で表す</h2></div>
+  <div class="body">
+    <div class="clockwrap">
+      <div>
+        <svg id="aclock" width="380" height="380" viewBox="-200 -200 400 400"></svg>
+        <div class="cl-label">針の<b>位置</b>で表す → <span class="blank">アナログ</span></div>
+      </div>
+      <div>
+        <div class="dclock" id="dclock">00:00:00</div>
+        <div class="cl-label">数字で表す → <span class="blank">デジタル</span></div>
+      </div>
+    </div>
+    <div class="box frag" style="margin-top:22px;font-size:32px">
+      <b>考えよう</b>　スマートフォンの画面に出る「針の時計」は、アナログ？ デジタル？<br>
+      <span class="frag" style="display:inline-block">→ 見た目は<b class="ana">アナログ</b>の表し方。でも中では時刻を「0」と「1」の数値で扱っているので、中身は<b class="dig">デジタル</b>。</span>
+    </div>
+  </div>
+</section>
+
+<!-- 6 ノイズ -->
+<section class="slide" data-title="ノイズが混じると" data-demo="N">
+  <div class="sh"><span class="tag">2 デジタル化のよいところ</span><h2>ノイズが混じると、どうなる？</h2></div>
+  <div class="body">
+    <canvas id="cvN"></canvas>
+    <div class="ctrl" style="margin-top:6px">
+      <button class="btn" id="nCopy1">1回コピー</button><button class="btn" id="nCopy10">10回コピー</button><button class="btn" id="nReset">はじめに戻す</button>
+      <span style="margin-left:16px">ノイズ：弱い</span><input type="range" id="rgN" min="5" max="75" value="30" style="width:260px"><span>強い</span>
+      <b id="nGen" style="margin-left:auto"></b>
+    </div>
+    <div class="frag" style="margin-top:10px;font-size:31px;line-height:1.5">
+      アナログは、ノイズが混じると波形そのものが変わり、もとに<span class="blank">復元</span>するのが難しい。<br>
+      デジタルは、波形の<span class="blank">高低</span>さえわかれば元通りに再現できる。だから<span class="blank">劣化</span>しにくい。
+    </div>
+  </div>
+  <div class="src">ノイズをとても強くすると、デジタルでも読み間違いが起こります（試してみよう）</div>
+</section>
+
+<!-- 7 メリット -->
+<section class="slide" data-title="デジタル化のメリット">
+  <div class="sh"><span class="tag">2 デジタル化のよいところ</span><h2>デジタル化のメリットと、アナログのよさ</h2></div>
+  <div class="body">
+    <div class="row" style="gap:22px">
+      <div class="col box d frag"><h3 class="dig">正確な再現</h3>ノイズの影響を受けにくく、情報を正確に再現できる。</div>
+      <div class="col box d frag"><h3 class="dig">容易な加工</h3>数値なので、修正・編集、データ量を小さくする<b>圧縮</b>、<b>暗号化</b>などの計算がしやすい。</div>
+    </div>
+    <div class="row" style="gap:22px;margin-top:22px">
+      <div class="col box d frag"><h3 class="dig">統合的な扱い</h3>数値・文字・音・画像・動画を、すべて「0」と「1」で表し、1台のコンピュータでまとめて扱える。</div>
+      <div class="col box d frag"><h3 class="dig">複製性</h3>劣化せずに、短時間で大量にコピーできる。<span style="font-size:24px;color:var(--sub)">（教科書 第1章 p.6）</span></div>
+    </div>
+    <div class="box a frag" style="margin-top:22px"><b class="ana">アナログのよさ</b>：針の時計で「あと何分くらい」とつかめるように、大まかな量を<b>直感的</b>にとらえやすい。</div>
+  </div>
+</section>
+
+<!-- 8 0と1を何で -->
+<section class="slide" data-title="0と1を何で表すか">
+  <div class="sh"><span class="tag">2 デジタル化のよいところ</span><h2>「1」と「0」を、何で表している？</h2></div>
+  <div class="body">
+    <table class="tb" style="font-size:36px;width:100%">
+      <tr><th style="width:36%">何で表すか</th><th>「1」</th><th>「0」</th></tr>
+      <tr><td>電圧</td><td>高い</td><td>低い</td></tr>
+      <tr><td>スイッチ</td><td><span class="blank">ON</span></td><td><span class="blank">OFF</span></td></tr>
+      <tr><td>ランプ</td><td><span class="blank">点灯</span></td><td><span class="blank">消灯</span></td></tr>
+      <tr><td>ハードディスクの磁気</td><td>上がN極・下がS極</td><td>上が<span class="blank" style="min-width:1.6em">S</span>極・下が<span class="blank" style="min-width:1.6em">N</span>極</td></tr>
+      <tr><td>CDの面</td><td>ピットとランドが<br>変わる部分</td><td>変わらずに<br>続く部分</td></tr>
+    </table>
+    <p class="frag" style="margin-top:22px">どれも「<b class="k">2つの状態</b>」を区別できれば、0と1を表せる。</p>
+  </div>
+  <div class="src">教科書『最新情報Ⅰ』p.70</div>
+</section>
+
+<!-- 9 AD/DA -->
+<section class="slide" data-title="AD変換とDA変換">
+  <div class="sh"><span class="tag">2 デジタル化のよいところ</span><h2>声がデジタルになって届くまで（通話）</h2></div>
+  <div class="body">
+    <div class="flow">
+      <div class="node"><span class="ic">🗣️🎤</span><b>マイク</b><svg width="190" height="60" viewBox="0 0 190 60"><path id="wv1" fill="none" stroke-width="5"/></svg><span class="small">声 → 電気信号<br>（アナログ）</span></div>
+      <div class="arrow">▶</div>
+      <div class="node cv"><span class="ic">⚙️</span><span class="blank" style="font-size:36px">AD変換</span><span class="small">アナログ → デジタル</span></div>
+      <div class="arrow">▶</div>
+      <div class="node" style="flex:1.3"><span class="ic">📡</span><b>0と1で送る</b><div class="bits mono"><span>0110100111010010110101100101101001110100101101011001011010011101001011010110010110</span></div><span class="small">（デジタル）</span></div>
+      <div class="arrow">▶</div>
+      <div class="node cv"><span class="ic">⚙️</span><span class="blank" style="font-size:36px">DA変換</span><span class="small">デジタル → アナログ</span></div>
+      <div class="arrow">▶</div>
+      <div class="node"><span class="ic">🔊👂</span><b>スピーカー</b><svg width="190" height="60" viewBox="0 0 190 60"><path id="wv2" fill="none" stroke-width="5"/></svg><span class="small">電気信号 → 音</span></div>
+    </div>
+    <p class="frag" style="margin-top:28px;font-size:33px">スマートフォンで通話するとき、声は<b>マイク</b>でアナログの電気信号になり、<b class="k">AD変換</b>で「0」と「1」になって相手に届く。相手のスマートフォンでは<b class="k">DA変換</b>で音の信号に戻され、<b>スピーカー</b>から声が出る。</p>
+  </div>
+  <div class="src">文部科学省『高等学校情報科「情報Ⅰ」教員研修用教材』第3章 学習12 ほか</div>
+</section>
+
+<!-- 10 重み -->
+<section class="slide" data-title="10進数と2進数（重み）">
+  <div class="sh"><span class="tag">3 2進数</span><h2>10進数と2進数 ― 位取りと「重み」</h2></div>
+  <div class="body">
+    <div class="row" style="gap:40px">
+      <div class="col box">
+        <h3>10進数 <span style="font-size:28px;color:var(--sub)">0〜9 の10種類</span></h3>
+        <div class="digits">
+          <div class="dg"><div class="v">1</div><div class="w"><b>1000</b></div></div>
+          <div class="dg"><div class="v">2</div><div class="w"><b>100</b></div></div>
+          <div class="dg"><div class="v">3</div><div class="w"><b>10</b></div></div>
+          <div class="dg"><div class="v">4</div><div class="w"><b>1</b></div></div>
+        </div>
+        <p class="frag" style="font-size:30px;margin:14px 0 0;text-align:center">1×1000＋2×100＋3×10＋4×1＝1234<br><span style="color:var(--sub)">1桁上がるごとに <b class="k">10倍</b></span></p>
+      </div>
+      <div class="col box">
+        <h3>2進数 <span style="font-size:28px;color:var(--sub)">0 と 1 の2種類</span></h3>
+        <div class="digits">
+          <div class="dg"><div class="v">1</div><div class="w"><b>8</b></div></div>
+          <div class="dg"><div class="v">0</div><div class="w"><b>4</b></div></div>
+          <div class="dg"><div class="v">1</div><div class="w"><b>2</b></div></div>
+          <div class="dg"><div class="v">1</div><div class="w"><b>1</b></div></div>
+        </div>
+        <p class="frag" style="font-size:30px;margin:14px 0 0;text-align:center">1×8＋0×4＋1×2＋1×1＝11<br><span style="color:var(--sub)">1桁上がるごとに <b class="k">2倍</b></span></p>
+      </div>
+    </div>
+    <p style="margin-top:22px">各桁にかける数（1000，100，10，1 や 8，4，2，1）を<span class="blank">重み</span>という。<br>
+    2進数 → 10進数は、各桁の数字に重みをかけて<span class="blank">足す</span>。</p>
+  </div>
+  <div class="src">教科書『最新情報Ⅰ』p.70〜71／ITパスポート教科書 p.66〜69</div>
+</section>
+
+<!-- 11 ランプ -->
+<section class="slide" data-title="ランプで2進数" data-demo="L">
+  <div class="sh"><span class="tag">3 2進数</span><h2>ランプで2進数 ― 点灯が「1」、消灯が「0」</h2></div>
+  <div class="body">
+    <div class="lamps" id="lamps"></div>
+    <div class="readout">
+      <div class="box"><div class="lab">2進数</div><div class="val mono dig" id="lBin">0000 0000</div></div>
+      <div class="box"><div class="lab">10進数</div><div class="val mono" id="lDec">0</div></div>
+      <div class="box" id="lHexBox" style="display:none"><div class="lab">16進数</div><div class="val mono" id="lHex">00</div></div>
+    </div>
+    <div id="lampExpr"></div>
+    <div id="lampTask"></div>
+    <div class="ctrl" style="justify-content:center;margin-top:6px">
+      <button class="btn" id="lClear">全部消す</button><button class="btn" id="lRand">ランダム</button>
+      <button class="btn" id="lTask">お題を出す</button><button class="btn" id="lHexT">16進数も表示</button>
+    </div>
+  </div>
+  <div class="src">ランプをクリックすると点灯・消灯します。8個のランプ＝8ビット＝1バイト</div>
+</section>
+
+<!-- 12 割り算 -->
+<section class="slide" data-title="10進数→2進数（2で割る）" data-demo="V">
+  <div class="sh"><span class="tag">3 2進数</span><h2>10進数 → 2進数　2で割って、余りを下から読む</h2></div>
+  <div class="body">
+    <div class="ctrl">10進数：<input class="num" id="vIn" type="text" inputmode="numeric" value="13" style="width:160px">
+      <button class="btn" id="vStep">1段すすめる</button><button class="btn" id="vAll">全部見せる</button><button class="btn" id="vReset">最初から</button></div>
+    <div class="row" style="margin-top:18px;align-items:flex-start">
+      <div style="position:relative;padding-right:40px"><div class="divbox" id="vBox"></div></div>
+      <div class="col" id="vAns" style="font-size:40px;padding-top:20px"></div>
+    </div>
+  </div>
+  <div class="src">数を入れて「1段すすめる」。商が1になったら、その1と余りを<b>下から上へ</b>読む。</div>
+</section>
+
+<!-- 13 ビットとバイト -->
+<section class="slide" data-title="ビットとバイト" data-demo="P">
+  <div class="sh"><span class="tag">3 2進数</span><h2>ビットとバイト ― 何通り区別できる？</h2></div>
+  <div class="body">
+    <div class="row">
+      <div style="width:640px;flex:none">
+        <p style="margin:0 0 10px">2進数1桁ぶんの情報量を1<span class="blank">ビット</span>（bit）という。情報量の<b>最小</b>単位。</p>
+        <p style="margin:0 0 16px"><b class="k">8</b>ビットをまとめて1<span class="blank">バイト</span>（B）という。</p>
+        <div class="box frag" style="font-size:30px;padding:14px 22px">
+          <b>問</b>　40人のクラス全員に、ちがう出席番号を2進数でつけたい。最低何ビット必要？<br>
+          <span class="frag" style="display:inline-block;color:var(--red);font-weight:bold">5ビット＝32通り（足りない）→ 6ビット＝64通り</span>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ctrl">ビット数 <input type="range" id="rgP" min="1" max="8" value="2" style="width:300px"> <b id="pN" style="font-size:40px"></b></div>
+        <div id="pCount" style="font-size:40px;margin:8px 0"></div>
+        <div class="chips" id="pChips" style="height:300px;overflow:hidden"></div>
+      </div>
+    </div>
+    <table class="tb" id="pTable" style="margin-top:14px;width:100%"></table>
+  </div>
+</section>
+
+<!-- 14 16進数 -->
+<section class="slide" data-title="16進数" data-demo="H">
+  <div class="sh"><span class="tag">4 16進数</span><h2>16進数 ― 2進数を短く書く</h2></div>
+  <div class="body">
+    <div class="hexwrap">
+      <div style="flex:1;font-size:31px;line-height:1.6">
+        <ul class="pts">
+          <li>2進数は桁が多く読みにくい。</li>
+          <li>2進数を右から<span class="blank">4</span>桁ずつ区切って、1桁で表すのが<span class="blank">16進数</span>。</li>
+          <li>10〜15 は、英字の<span class="blank" style="min-width:1.6em">A</span>〜<span class="blank" style="min-width:1.6em">F</span>で表す。</li>
+          <li>1桁上がるごとに重みが<span class="blank">16</span>倍になる。</li>
+        </ul>
+        <div class="box frag" style="margin-top:14px;text-align:center;font-size:36px">
+          <span class="mono">1010 1011</span>（2進数8桁）<br>↓<br><span class="mono" style="font-size:56px;color:var(--dig);font-weight:bold">AB</span>（16進数2桁）
+        </div>
+      </div>
+      <table class="hx" id="hxTable"></table>
+    </div>
+  </div>
+  <div class="src">表の行をクリックすると強調できます</div>
+</section>
+
+<!-- 15 変換 -->
+<section class="slide" data-title="2進数⇔16進数⇔10進数" data-demo="C">
+  <div class="sh"><span class="tag">4 16進数</span><h2>2進数 ⇔ 16進数 ⇔ 10進数</h2></div>
+  <div class="body">
+    <div class="conv">
+      <label>10進数</label><input class="num" id="cDec" type="text" inputmode="numeric" value="200">
+      <label>2進数</label><input class="num" id="cBin" type="text" inputmode="numeric">
+      <label>16進数</label><input class="num" id="cHex" type="text">
+    </div>
+    <div class="groups" id="cGroups"></div>
+    <div id="cExp" style="text-align:center;font-size:34px;margin-top:10px"></div>
+  </div>
+  <div class="src">どの欄に入れてもよい（0〜65535）。2進数を4桁ずつ区切ると、そのまま16進数の1桁になる。</div>
+</section>
+
+<!-- 16 見つけよう -->
+<section class="slide" data-title="見つけよう（教科書のページ）" data-demo="K">
+  <div class="sh"><span class="tag">4 16進数</span><h2>見つけよう ― 教科書のページの左下</h2></div>
+  <div class="body">
+    <div class="row" style="gap:60px;align-items:center">
+      <div class="page" id="kPage">
+        <div style="height:30px"></div>
+        <div class="ln"></div><div class="ln" style="margin-right:80px"></div><div class="ln"></div><div class="ln" style="margin-right:140px"></div>
+        <div class="ln"></div><div class="ln" style="margin-right:60px"></div><div class="ln"></div>
+        <div class="corner"><div class="h" id="kHex">40</div><div class="b" id="kBin">0100 0000</div></div>
+      </div>
+      <div class="col">
+        <p style="margin:0">教科書の各ページの左下には、ページ番号が<b>16進数</b>と<b>2進数</b>で書かれている。</p>
+        <div class="ctrl" style="margin:18px 0"><button class="btn" id="kMinus">−</button>
+          <span style="font-size:40px"><input class="num" id="kIn" type="text" inputmode="numeric" value="64" style="width:140px"> ページ</span>
+          <button class="btn" id="kPlus">＋</button></div>
+        <div class="box frag" style="font-size:32px">
+          <b>問</b>　92ページの左下には、16進数で何と書いてある？<br>
+          <span class="frag" style="display:inline-block;color:var(--red);font-weight:bold">5C（2進数 0101 1100）</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="src">左の図はイメージです。実物の教科書で確かめさせましょう。</div>
+</section>
+
+<!-- 17 クイズ -->
+<section class="slide" data-title="練習問題" data-demo="Q">
+  <div class="sh"><span class="tag">練習</span><h2>練習問題</h2></div>
+  <div class="body">
+    <div class="qtypes" id="qTypes">
+      <button class="btn on" data-t="mix">いろいろ</button>
+      <button class="btn" data-t="b2d">2進数→10進数</button>
+      <button class="btn" data-t="d2b">10進数→2進数</button>
+      <button class="btn" data-t="b2h">2進数→16進数</button>
+      <button class="btn" data-t="h2d">16進数→10進数</button>
+    </div>
+    <div class="qhint" id="qHint" style="margin-top:30px"></div>
+    <div class="qbig" id="qQ"></div>
+    <div class="qans" id="qA"></div>
+    <div class="qexp" id="qE"></div>
+    <div class="ctrl" style="justify-content:center;margin-top:14px"><button class="btn" id="qShow">答えを見る</button><button class="btn" id="qNext">次の問題</button></div>
+  </div>
+</section>
+
+<!-- 18 まとめ -->
+<section class="slide" data-title="まとめ">
+  <div class="sh"><span class="tag">まとめ</span><h2>まとめ</h2></div>
+  <div class="body sum">
+    <div class="bank"><span>ビット</span><span>デジタル</span><span>重み</span><span>16進数</span><span>ノイズ</span><span>バイト</span><span>アナログ</span><span>2進数</span><span>10進数</span><span>圧縮</span></div>
+    <p>連続した量で表すのが<span class="blank">アナログ</span>、とびとびの数値で表すのが<span class="blank">デジタル</span>である。デジタルは<span class="blank">ノイズ</span>の影響を受けにくい。</p>
+    <p>コンピュータは「0」と「1」だけを使う<span class="blank">2進数</span>で情報を表す。その1桁を<span class="blank">ビット</span>、8桁ぶんを1<span class="blank">バイト</span>という。</p>
+    <p>各桁にかける数を<span class="blank">重み</span>という。2進数4桁を1桁で短く書けるのが<span class="blank">16進数</span>である。</p>
+  </div>
+  <div class="src">語群のうち2つは使わない言葉です</div>
+</section>
+
+<div id="prog"></div>
+</div>
+
+<div id="ui">
+  <button id="bPrev" title="戻る（←）">◀</button><span id="pno"></span><button id="bNext" title="進む（→）">▶</button>
+  <button id="bMenu">目次</button><button id="bTheme">明暗</button><button id="bFull">全画面</button><button id="bHelp">？</button>
+</div>
+<div class="ov" id="ovMenu"><div class="ovp"><h3>目次（クリックで移動）</h3><ol id="menuList"></ol></div></div>
+<div class="ov" id="ovHelp"><div class="ovp"><h3>操作一覧</h3>
+<table>
+<tr><td><kbd>→</kbd> <kbd>スペース</kbd> <kbd>Enter</kbd> <kbd>PageDown</kbd></td><td>進む（空欄・答えを順に表示してから次のスライドへ）</td></tr>
+<tr><td><kbd>←</kbd> <kbd>PageUp</kbd></td><td>戻る</td></tr>
+<tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>最初 / 最後のスライド</td></tr>
+<tr><td><kbd>F</kbd></td><td>全画面のオン・オフ</td></tr>
+<tr><td><kbd>M</kbd></td><td>目次</td></tr>
+<tr><td><kbd>B</kbd> <kbd>.</kbd></td><td>画面を黒くする（もう一度押すと戻る）</td></tr>
+<tr><td><kbd>D</kbd></td><td>明るい表示 / 暗い表示</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>入力欄から抜ける・画面を閉じる</td></tr>
+<tr><td>空欄をクリック</td><td>その空欄だけ答えを出す・隠す</td></tr>
+</table>
+<p style="margin:12px 0 0;color:#666">URLの末尾に <kbd>#6</kbd> のように番号をつけると、そのスライドから始められます。</p>
+</div></div>
+<div id="black"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function prep(cv,w,h){cv.width=w*2;cv.height=h*2;cv.style.width=w+'px';cv.style.height=h+'px';const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0);return c;}
+function grp4(s,pad){if(pad){while(s.length%4)s='0'+s;}const o=[];for(let i=s.length;i>0;i-=4)o.unshift(s.slice(Math.max(0,i-4),i));return o.join(' ');}
+const FONT='"BIZ UDPGothic","Meiryo",sans-serif';
+
+/* ---------- 画面の大きさ ---------- */
+const deck=$('#deck');
+function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);deck.style.transform=`translate(-50%,-50%) scale(${s})`;}
+addEventListener('resize',fit);fit();
+
+/* ---------- スライド送り ---------- */
+const slides=$$('.slide');let cur=0;
+const steps=i=>[...slides[i].querySelectorAll('.frag,.blank')];
+const demos={};
+function go(i,showAll){
+  if(i<0||i>=slides.length)return;
+  slides[cur].classList.remove('active');cur=i;slides[cur].classList.add('active');
+  if(showAll!==undefined)steps(cur).forEach(e=>e.classList.toggle('shown',showAll));
+  $('#pno').textContent=`${cur+1} / ${slides.length}`;
+  $('#prog').style.width=((cur+1)/slides.length*100)+'%';
+  history.replaceState(null,'','#'+(cur+1));
+  const d=slides[cur].dataset.demo;if(d&&demos[d])demos[d]();
+}
+function next(){const f=steps(cur).find(e=>!e.classList.contains('shown'));if(f){f.classList.add('shown');return;}go(cur+1,false);}
+function prev(){const sh=steps(cur).filter(e=>e.classList.contains('shown'));if(sh.length){sh[sh.length-1].classList.remove('shown');return;}go(cur-1,true);}
+$$('.blank').forEach(b=>b.addEventListener('click',()=>b.classList.toggle('shown')));
+$('#bNext').onclick=next;$('#bPrev').onclick=prev;
+function toggleFull(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{});}
+function toggleTheme(){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'':'dark';const d=slides[cur].dataset.demo;if(d&&demos[d])demos[d]();titleDeco();}
+function closeOv(){$$('.ov').forEach(o=>o.classList.remove('show'));}
+$('#bFull').onclick=toggleFull;$('#bTheme').onclick=toggleTheme;
+$('#bMenu').onclick=()=>$('#ovMenu').classList.add('show');
+$('#bHelp').onclick=()=>$('#ovHelp').classList.add('show');
+$$('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeOv();}));
+slides.forEach((s,i)=>{const li=document.createElement('li');li.textContent=s.dataset.title;li.onclick=()=>{closeOv();go(i,false);};$('#menuList').appendChild(li);});
+addEventListener('keydown',e=>{
+  const t=e.target,tag=t.tagName;
+  if(e.key==='Escape'){closeOv();$('#black').classList.remove('show');if(document.activeElement)document.activeElement.blur();return;}
+  if(tag==='INPUT'&&t.type==='text')return;
+  if(tag==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
+  if($('#black').classList.contains('show')&&!['b','B','.'].includes(e.key)){$('#black').classList.remove('show');e.preventDefault();return;}
+  let h=true;
+  switch(e.key){
+    case'ArrowRight':case'ArrowDown':case' ':case'PageDown':case'Enter':next();break;
+    case'ArrowLeft':case'ArrowUp':case'PageUp':case'Backspace':prev();break;
+    case'Home':go(0,false);break;
+    case'End':go(slides.length-1,true);break;
+    case'f':case'F':toggleFull();break;
+    case'm':case'M':$('#ovMenu').classList.toggle('show');break;
+    case'b':case'B':case'.':$('#black').classList.toggle('show');break;
+    case'd':case'D':toggleTheme();break;
+    case'?':case'h':case'H':$('#ovHelp').classList.toggle('show');break;
+    default:h=false;
+  }
+  if(h)e.preventDefault();
+});
+document.addEventListener('pointerup',e=>{if(e.target.type==='range')setTimeout(()=>e.target.blur(),0);});
+
+/* ---------- タイトルの飾り ---------- */
+function titleDeco(){
+  const f=x=>95-55*Math.sin(x/1100*Math.PI*3)-18*Math.sin(x/1100*Math.PI*9);
+  let a='M0 '+f(0);for(let x=4;x<=550;x+=4)a+=' L'+x+' '+f(x).toFixed(1);
+  let d='',step=22,lv=18;
+  for(let x=550;x<1100;x+=step){const y=Math.round(f(x)/lv)*lv;d+=(x===550?'M':'L')+x+' '+y+' L'+(x+step)+' '+y+' ';}
+  $('#tdeco').innerHTML=`<path d="${a}" fill="none" stroke="${css('--ana')}" stroke-width="7" stroke-linecap="round"/>
+  <path d="${d}" fill="none" stroke="${css('--dig')}" stroke-width="7" stroke-linejoin="round"/>
+  <text x="200" y="185" font-size="26" fill="${css('--ana')}" text-anchor="middle" font-family='${FONT}'>アナログ</text>
+  <text x="850" y="185" font-size="26" fill="${css('--dig')}" text-anchor="middle" font-family='${FONT}'>デジタル</text>`;
+}
+titleDeco();
+
+/* ---------- カード ---------- */
+$$('#cards .card').forEach(c=>c.onclick=()=>c.classList.toggle('open'));
+$('#cardsAll').onclick=()=>$$('#cards .card').forEach(c=>c.classList.add('open'));
+$('#cardsReset').onclick=()=>$$('#cards .card').forEach(c=>c.classList.remove('open'));
+
+/* ---------- A: 連続ととびとび ---------- */
+(function(){
+  const W=1456,H=430,cv=$('#cvA'),c=prep(cv,W,H);
+  const L=86,R=W-44,T=16,B=H-46,V0=10,V1=32;
+  const STEPS=[{dt:4,dv:4},{dt:3,dv:2},{dt:2,dv:1},{dt:1,dv:0.5},{dt:0.5,dv:0.2},{dt:0.25,dv:0.1}];
+  const f=t=>21+6*Math.sin((t-9)/24*2*Math.PI)+1.3*Math.sin(t*1.7+0.5)+0.6*Math.sin(t*4.1);
+  const X=t=>L+t/24*(R-L),Y=v=>B-(v-V0)/(V1-V0)*(B-T);
+  let t=14.3,sa=true,sd=true;
+  const hm=t=>{const m=Math.round(t*60);return `${Math.floor(m/60)}時${String(m%60).padStart(2,'0')}分`;};
+  function draw(){
+    const st=STEPS[+$('#rgA').value],ink=css('--ink'),sub=css('--sub'),line=css('--line'),ana=css('--ana'),dig=css('--dig');
+    const dec=st.dv<1?1:0;
+    $('#lbA').textContent=`${st.dt>=1?st.dt+'時間':st.dt*60+'分'}ごと・${st.dv}℃きざみ`;
+    c.clearRect(0,0,W,H);c.font=`20px ${FONT}`;c.lineWidth=1;
+    c.strokeStyle=line;c.fillStyle=sub;c.textAlign='right';c.textBaseline='middle';
+    for(let v=V0;v<=V1;v+=2){c.beginPath();c.moveTo(L,Y(v));c.lineTo(R,Y(v));c.stroke();c.fillText(v+'℃',L-10,Y(v));}
+    c.textAlign='center';c.textBaseline='top';
+    for(let h=0;h<=24;h+=3){c.beginPath();c.moveTo(X(h),T);c.lineTo(X(h),B);c.stroke();c.fillText(h+'時',X(h),B+10);}
+    if(sd){
+      if(st.dv>=0.5){c.strokeStyle=dig;c.globalAlpha=.18;for(let v=Math.ceil(V0/st.dv)*st.dv;v<=V1;v+=st.dv){c.beginPath();c.moveTo(L,Y(v));c.lineTo(R,Y(v));c.stroke();}c.globalAlpha=1;}
+      c.strokeStyle=dig;c.fillStyle=dig;c.lineWidth=5;c.beginPath();
+      const n=Math.round(24/st.dt);
+      for(let k=0;k<=n;k++){const tk=k*st.dt,v=Math.round(f(tk)/st.dv)*st.dv,x1=X(Math.min(tk+st.dt,24));
+        if(k===0)c.moveTo(X(tk),Y(v));else c.lineTo(X(tk),Y(v));c.lineTo(x1,Y(v));}
+      c.stroke();
+      const r=st.dt>=1?7:st.dt>=0.5?5:3.5;
+      for(let k=0;k<=n;k++){const tk=k*st.dt,v=Math.round(f(tk)/st.dv)*st.dv;c.beginPath();c.arc(X(tk),Y(v),r,0,7);c.fill();}
+    }
+    if(sa){c.strokeStyle=ana;c.lineWidth=5;c.beginPath();for(let x=0;x<=600;x++){const tt=x/600*24;x?c.lineTo(X(tt),Y(f(tt))):c.moveTo(X(tt),Y(f(tt)));}c.stroke();}
+    c.strokeStyle=ink;c.lineWidth=2;c.setLineDash([8,6]);c.beginPath();c.moveTo(X(t),T);c.lineTo(X(t),B);c.stroke();c.setLineDash([]);
+    if(sa){c.fillStyle=ana;c.beginPath();c.arc(X(t),Y(f(t)),10,0,7);c.fill();}
+    const tk=Math.min(Math.floor(t/st.dt+1e-9)*st.dt,24),vd=Math.round(f(tk)/st.dv)*st.dv;
+    if(sd){c.fillStyle=dig;c.beginPath();c.arc(X(t),Y(vd),10,0,7);c.fill();}
+    $('#tA').textContent=hm(t);
+    $('#vA').textContent=f(t).toFixed(6)+'…℃';
+    $('#vD').textContent=vd.toFixed(dec)+'℃';
+    $('#vDn').textContent=`${hm(tk)}に測った値を、次に測るまで使う（${st.dv}℃きざみ）`;
+  }
+  function pos(e){const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W;t=Math.max(0,Math.min(24,(x-L)/(R-L)*24));draw();}
+  cv.addEventListener('pointermove',pos);cv.addEventListener('pointerdown',pos);
+  $('#rgA').oninput=draw;
+  $('#tgA').onclick=e=>{sa=!sa;e.currentTarget.classList.toggle('on',sa);draw();};
+  $('#tgD').onclick=e=>{sd=!sd;e.currentTarget.classList.toggle('on',sd);draw();};
+  demos.A=draw;
+})();
+
+/* ---------- 時計 ---------- */
+(function(){
+  const svg=$('#aclock');
+  let s='<circle r="185" fill="#fff" stroke="#1f3a68" stroke-width="10"/>';
+  for(let i=0;i<60;i++){const a=i*6*Math.PI/180,r1=i%5?168:152;s+=`<line x1="${(r1*Math.sin(a)).toFixed(1)}" y1="${(-r1*Math.cos(a)).toFixed(1)}" x2="${(176*Math.sin(a)).toFixed(1)}" y2="${(-176*Math.cos(a)).toFixed(1)}" stroke="#333" stroke-width="${i%5?3:7}"/>`;}
+  for(let h=1;h<=12;h++){const a=h*30*Math.PI/180;s+=`<text x="${(128*Math.sin(a)).toFixed(1)}" y="${(-128*Math.cos(a)+13).toFixed(1)}" font-size="38" text-anchor="middle" fill="#222" font-family='${FONT}'>${h}</text>`;}
+  s+='<line id="hH" y2="-90" stroke="#222" stroke-width="14" stroke-linecap="round"/><line id="hM" y2="-140" stroke="#222" stroke-width="9" stroke-linecap="round"/><line id="hS" y1="24" y2="-160" stroke="#e06a12" stroke-width="4" stroke-linecap="round"/><circle r="11" fill="#e06a12"/>';
+  svg.innerHTML=s;
+  const hH=$('#hH'),hM=$('#hM'),hS=$('#hS'),dc=$('#dclock');
+  function tick(){
+    if(slides[cur].dataset.demo==='clock'){
+      const d=new Date(),ms=d.getMilliseconds(),sec=d.getSeconds()+ms/1000,min=d.getMinutes()+sec/60,hr=d.getHours()%12+min/60;
+      hS.setAttribute('transform',`rotate(${sec*6})`);hM.setAttribute('transform',`rotate(${min*6})`);hH.setAttribute('transform',`rotate(${hr*30})`);
+      dc.textContent=[d.getHours(),d.getMinutes(),d.getSeconds()].map(v=>String(v).padStart(2,'0')).join(':');
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+
+/* ---------- N: ノイズとコピー ---------- */
+(function(){
+  const W=1456,H=440,cv=$('#cvN'),c=prep(cv,W,H);
+  const N=704,BITS=[1,0,1,1,0,0,1,1,1,0,1,0,0,1,0,1],NB=BITS.length,SPB=N/NB;
+  const a0=Float64Array.from({length:N},(_,i)=>0.5+0.36*Math.sin(2*Math.PI*i/N*2.5)+0.08*Math.sin(2*Math.PI*i/N*11));
+  let a,dec,recv,gen,busy=false;
+  function reset(){a=Float64Array.from(a0);dec=BITS.slice();recv=null;gen=0;draw();}
+  const lvl=(bits,i)=>bits[Math.min(NB-1,Math.floor(i/SPB))];
+  function copy(){
+    const n=$('#rgN').value/100;
+    const comps=Array.from({length:7},()=>({f:2+Math.random()*28,p:Math.random()*7,c:Math.random()*2-1}));
+    const u=new Float64Array(N);let mx=0;
+    for(let i=0;i<N;i++){let v=0;for(const k of comps)v+=k.c*Math.sin(2*Math.PI*k.f*i/N+k.p);u[i]=v;mx=Math.max(mx,Math.abs(v));}
+    for(let i=0;i<N;i++)a[i]+=u[i]/mx*n*0.22+(Math.random()*2-1)*n*0.05;
+    recv=new Float64Array(N);
+    for(let i=0;i<N;i++)recv[i]=lvl(dec,i)+(Math.random()*2-1)*n;
+    dec=dec.map((_,b)=>recv[Math.floor((b+0.5)*SPB)]>0.5?1:0);
+    gen++;draw();
+  }
+  function draw(){
+    const ink=css('--ink'),sub=css('--sub'),line=css('--line'),ana=css('--ana'),dig=css('--dig'),red=css('--red'),ok=css('--ok');
+    c.clearRect(0,0,W,H);
+    const L=140,R=W-10,PH=190;
+    const panel=(top,label,col)=>{c.strokeStyle=line;c.lineWidth=2;c.strokeRect(L,top,R-L,PH);c.fillStyle=col;c.font=`bold 30px ${FONT}`;c.textAlign='left';c.textBaseline='middle';c.fillText(label,6,top+PH/2);};
+    const X=i=>L+i/(N-1)*(R-L);
+    // アナログ
+    let top=8;panel(top,'アナログ',ana);
+    const Ya=v=>top+PH-((v+0.25)/1.5)*PH;
+    c.save();c.beginPath();c.rect(L,top,R-L,PH);c.clip();
+    c.strokeStyle=sub;c.lineWidth=2;c.setLineDash([7,6]);c.beginPath();for(let i=0;i<N;i++)i?c.lineTo(X(i),Ya(a0[i])):c.moveTo(X(i),Ya(a0[i]));c.stroke();c.setLineDash([]);
+    c.strokeStyle=ana;c.lineWidth=4;c.beginPath();for(let i=0;i<N;i++)i?c.lineTo(X(i),Ya(a[i])):c.moveTo(X(i),Ya(a[i]));c.stroke();c.restore();
+    let dev=0;for(let i=0;i<N;i++)dev+=Math.abs(a[i]-a0[i]);dev=dev/N/0.88*100;
+    c.font=`24px ${FONT}`;c.textAlign='right';c.textBaseline='top';c.fillStyle=dev<1?ok:red;
+    c.fillText(`元の波形（点線）とのずれ：${dev.toFixed(1)}％`,R-10,top+8);
+    // デジタル
+    top=8+PH+52;panel(top,'デジタル',dig);
+    const Yd=v=>top+PH-((v+0.6)/2.2)*PH;
+    c.save();c.beginPath();c.rect(L,top,R-L,PH);c.clip();
+    c.strokeStyle=sub;c.setLineDash([4,6]);c.lineWidth=1.5;c.beginPath();c.moveTo(L,Yd(0.5));c.lineTo(R,Yd(0.5));c.stroke();c.setLineDash([]);
+    if(recv){c.strokeStyle=dig;c.globalAlpha=.35;c.lineWidth=2;c.beginPath();for(let i=0;i<N;i++)i?c.lineTo(X(i),Yd(recv[i])):c.moveTo(X(i),Yd(recv[i]));c.stroke();c.globalAlpha=1;}
+    c.strokeStyle=dig;c.lineWidth=5;c.beginPath();
+    for(let b=0;b<NB;b++){const x0=X(b*SPB),x1=X(Math.min(N-1,(b+1)*SPB)),y=Yd(dec[b]);b?c.lineTo(x0,y):c.moveTo(x0,y);c.lineTo(x1,y);}c.stroke();c.restore();
+    c.font=`22px ${FONT}`;c.fillStyle=sub;c.textAlign='left';c.textBaseline='top';c.fillText('しきい値（これより上なら1）',L+6,Yd(0.5)+4);
+    let okc=0;c.font=`bold 30px "BIZ UDGothic",Consolas,monospace`;c.textAlign='center';c.textBaseline='bottom';
+    for(let b=0;b<NB;b++){const same=dec[b]===BITS[b];if(same)okc++;c.fillStyle=same?ink:red;c.fillText(dec[b],X((b+0.5)*SPB),top-6);}
+    c.font=`24px ${FONT}`;c.textAlign='right';c.textBaseline='top';c.fillStyle=okc===NB?ok:red;
+    c.fillText(`読み取った0と1：${NB}個中 ${okc}個 正しい`,R-10,top+8);
+    $('#nGen').textContent=gen?`コピー ${gen} 回目`:'もとの信号';
+  }
+  $('#nCopy1').onclick=()=>{if(!busy)copy();};
+  $('#nCopy10').onclick=()=>{if(busy)return;busy=true;let k=0;const tm=setInterval(()=>{copy();if(++k>=10){clearInterval(tm);busy=false;}},120);};
+  $('#nReset').onclick=reset;
+  reset();demos.N=draw;
+})();
+
+/* ---------- AD/DA の波 ---------- */
+(function(){
+  let d='';for(let x=0;x<=190;x+=3){const y=30-20*Math.sin(x/190*Math.PI*4)-6*Math.sin(x/190*Math.PI*11);d+=(x?'L':'M')+x+' '+y.toFixed(1)+' ';}
+  ['#wv1','#wv2'].forEach(s=>{$(s).setAttribute('d',d);$(s).setAttribute('stroke','#e06a12');});
+})();
+
+/* ---------- L: ランプ ---------- */
+(function(){
+  const box=$('#lamps'),bits=[0,0,0,0,0,0,0,0];let target=null,showHex=false;
+  const sup=['⁷','⁶','⁵','⁴','³','²','¹','⁰'];
+  bits.forEach((_,i)=>{const w=2**(7-i);const d=document.createElement('div');d.className='lamp'+(i===4?' gap':'');
+    d.innerHTML=`<div class="bulb"></div><div class="bit mono">0</div><div class="wt">${w}<br><small>2${sup[i]}</small></div>`;
+    d.onclick=()=>{bits[i]^=1;draw();};box.appendChild(d);});
+  function draw(){
+    const ls=box.children,v=bits.reduce((s,b,i)=>s+b*2**(7-i),0),bs=bits.join('');
+    bits.forEach((b,i)=>{ls[i].classList.toggle('on',!!b);ls[i].querySelector('.bit').textContent=b;});
+    $('#lBin').textContent=bs.slice(0,4)+' '+bs.slice(4);$('#lDec').textContent=v;
+    $('#lHex').textContent=v.toString(16).toUpperCase().padStart(2,'0');
+    $('#lHexBox').style.display=showHex?'':'none';
+    const on=bits.map((b,i)=>b?2**(7-i):0).filter(x=>x);
+    $('#lampExpr').textContent=on.length?`${on.join(' ＋ ')} ＝ ${v}`:'すべて消灯 ＝ 0';
+    const tk=$('#lampTask');
+    if(target===null)tk.textContent='';
+    else if(v===target){tk.innerHTML=`<span style="color:var(--ok)">せいかい！ ${target} ＝ ${grp4(target.toString(2),true)}</span>`;}
+    else tk.textContent=`お題：10進数の ${target} を、ランプでつくろう`;
+  }
+  $('#lClear').onclick=()=>{bits.fill(0);draw();};
+  $('#lRand').onclick=()=>{for(let i=0;i<8;i++)bits[i]=Math.random()<.5?1:0;draw();};
+  $('#lTask').onclick=()=>{target=1+Math.floor(Math.random()*254);bits.fill(0);draw();};
+  $('#lHexT').onclick=e=>{showHex=!showHex;e.currentTarget.classList.toggle('on',showHex);draw();};
+  draw();demos.L=draw;
+})();
+
+/* ---------- V: 2で割る ---------- */
+(function(){
+  let vals=[],rems=[],s=0;
+  function build(){
+    let n=parseInt($('#vIn').value,10);if(!(n>=1))n=1;if(n>1023)n=1023;$('#vIn').value=n;
+    vals=[n];rems=[];while(vals[vals.length-1]>=2){const v=vals[vals.length-1];rems.push(v%2);vals.push(Math.floor(v/2));}
+    s=0;draw();
+  }
+  function draw(){
+    let h='';
+    vals.forEach((v,i)=>{
+      const last=i===vals.length-1,vis=i<=s?'':' hide';
+      h+=`<div class="${vis}">${last?'':'2'}</div><div class="${last?'nb':'dv'}${vis}">${v}</div><div class="r${vis}">${i>0?'… '+rems[i-1]:''}</div>`;
+    });
+    $('#vBox').innerHTML=h;
+    const done=s>=vals.length;
+    if(done){
+      const ans=String(vals[vals.length-1])+rems.slice().reverse().join('');
+      const n=vals[0],ws=ans.split('').map((b,i)=>b==='1'?2**(ans.length-1-i):0).filter(x=>x);
+      $('#vAns').innerHTML=`<div style="font-size:34px;color:var(--sub)">↑ 下から上へ読む</div>
+        <div style="font-size:72px;font-weight:bold" class="mono">${n} → <span style="color:var(--red)">${grp4(ans,false)}</span></div>
+        <div style="font-size:30px;color:var(--sub);margin-top:10px">確かめ：${ws.join(' ＋ ')} ＝ ${n}</div>`;
+    }else $('#vAns').innerHTML=s===0?'<div style="color:var(--sub);font-size:32px">「1段すすめる」で、2で割っていきます。</div>':'';
+  }
+  $('#vStep').onclick=()=>{if(s<vals.length)s++;draw();};
+  $('#vAll').onclick=()=>{s=vals.length;draw();};
+  $('#vReset').onclick=build;
+  $('#vIn').addEventListener('change',build);
+  $('#vIn').addEventListener('keydown',e=>{if(e.key==='Enter'){build();e.target.blur();}});
+  build();
+})();
+
+/* ---------- P: ビット数と通り数 ---------- */
+(function(){
+  function draw(){
+    const n=+$('#rgP').value,m=2**n;
+    $('#pN').textContent=n+'ビット';
+    $('#pCount').innerHTML=`2<sup>${n}</sup> ＝ <b style="color:var(--red)">${m}</b> 通り`+(n===8?'　<span style="font-size:30px">（1バイト）</span>':'');
+    const fs=n<=3?34:n===4?28:n===5?20:15;
+    const list=[];const mk=i=>`<span class="chip" style="font-size:${fs}px">${i.toString(2).padStart(n,'0')}</span>`;
+    if(n<=6){for(let i=0;i<m;i++)list.push(mk(i));}
+    else{for(let i=0;i<24;i++)list.push(mk(i));list.push(`<span style="font-size:24px;align-self:center">… ほか ${m-48}通り …</span>`);for(let i=m-24;i<m;i++)list.push(mk(i));}
+    $('#pChips').innerHTML=list.join('');
+    let t='<tr><th>ビット数</th>';for(let k=1;k<=8;k++)t+=`<td class="${k===n?'cur':''}">${k}</td>`;
+    t+='</tr><tr><th>何通り</th>';for(let k=1;k<=8;k++)t+=`<td class="${k===n?'cur':''}">${2**k}</td>`;
+    $('#pTable').innerHTML=t+'</tr>';
+  }
+  $('#rgP').oninput=draw;draw();demos.P=draw;
+})();
+
+/* ---------- H: 16進数の表 ---------- */
+(function(){
+  let h='<tr><th>10進数</th><th>2進数</th><th>16進数</th><th style="width:24px;background:none;border:none"></th><th>10進数</th><th>2進数</th><th>16進数</th></tr>';
+  for(let r=0;r<8;r++){
+    h+='<tr>';
+    [r,r+8].forEach((v,j)=>{
+      if(j)h+='<td style="border:none"></td>';
+      h+=`<td data-v="${v}">${v}</td><td data-v="${v}">${v.toString(2).padStart(4,'0')}</td><td data-v="${v}" class="h${v>9?' af':''}">${v.toString(16).toUpperCase()}</td>`;
+    });
+    h+='</tr>';
+  }
+  const tb=$('#hxTable');tb.innerHTML=h;
+  tb.addEventListener('click',e=>{const td=e.target.closest('td[data-v]');if(!td)return;const v=td.dataset.v,was=td.classList.contains('selc');
+    tb.querySelectorAll('td').forEach(x=>{x.style.background='';x.classList.remove('selc');});
+    if(!was)tb.querySelectorAll(`td[data-v="${v}"]`).forEach(x=>{x.style.background='var(--hl)';x.classList.add('selc');});});
+})();
+
+/* ---------- C: 変換 ---------- */
+(function(){
+  const d=$('#cDec'),b=$('#cBin'),h=$('#cHex');
+  function show(v,from){
+    if(from!=='d')d.value=v;
+    if(from!=='b')b.value=grp4(v.toString(2),true);
+    if(from!=='h')h.value=v.toString(16).toUpperCase();
+    const bs=grp4(v.toString(2),true).split(' ');
+    $('#cGroups').innerHTML=bs.map(g=>{const x=parseInt(g,2);return `<div class="grp"><div class="gb">${g}</div><div class="ga">↓（${x}）</div><div class="gh mono">${x.toString(16).toUpperCase()}</div></div>`;}).join('');
+    const hx=v.toString(16).toUpperCase(),n=hx.length;
+    const parts=hx.split('').map((ch,i)=>{const w=16**(n-1-i);const dv=parseInt(ch,16);return `${dv>9?ch+'(='+dv+')':dv}×${w}`;});
+    $('#cExp').innerHTML=`16進数 <b class="mono">${hx}</b> → ${parts.join(' ＋ ')} ＝ <b style="color:var(--red)">${v}</b>`;
+    [d,b,h].forEach(x=>x.style.borderColor='');
+  }
+  function bad(x){x.style.borderColor='var(--red)';}
+  d.oninput=()=>{const s=d.value.trim();if(/^\d+$/.test(s)&&+s<=65535)show(+s,'d');else bad(d);};
+  b.oninput=()=>{const s=b.value.replace(/\s/g,'');if(/^[01]+$/.test(s)&&parseInt(s,2)<=65535)show(parseInt(s,2),'b');else bad(b);};
+  h.oninput=()=>{const s=h.value.trim();if(/^[0-9a-fA-F]+$/.test(s)&&parseInt(s,16)<=65535)show(parseInt(s,16),'h');else bad(h);};
+  b.addEventListener('change',()=>{const s=b.value.replace(/\s/g,'');if(/^[01]+$/.test(s))b.value=grp4(s,true);});
+  h.addEventListener('change',()=>{h.value=h.value.toUpperCase();});
+  show(200);
+})();
+
+/* ---------- K: ページの角 ---------- */
+(function(){
+  const inp=$('#kIn');
+  function draw(){let n=parseInt(inp.value,10);if(!(n>=0))n=0;if(n>4095)n=4095;inp.value=n;
+    $('#kHex').textContent=n.toString(16).toUpperCase().padStart(2,'0');
+    $('#kBin').textContent=grp4(n.toString(2).padStart(8,'0'),true);}
+  $('#kMinus').onclick=()=>{inp.value=Math.max(0,(+inp.value||0)-1);draw();};
+  $('#kPlus').onclick=()=>{inp.value=(+inp.value||0)+1;draw();};
+  inp.addEventListener('input',()=>{if(/^\d+$/.test(inp.value))draw();});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){draw();inp.blur();}});
+  draw();
+})();
+
+/* ---------- Q: 練習問題 ---------- */
+(function(){
+  let type='mix',q=null;
+  const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+  function make(){
+    const t=type==='mix'?['b2d','d2b','b2h','h2d'][R(0,3)]:type;let v,o;
+    if(t==='b2d'){v=R(5,255);const bs=v.toString(2);const ws=bs.split('').map((x,i)=>x==='1'?2**(bs.length-1-i):0).filter(x=>x);
+      o={hint:'2進数を10進数に',q:grp4(bs,false),a:String(v),e:ws.join(' ＋ ')+' ＝ '+v};}
+    if(t==='d2b'){v=R(3,63);o={hint:'10進数を2進数に',q:String(v),a:grp4(v.toString(2),false),e:'2で割って、余りを下から読む'};}
+    if(t==='b2h'){v=R(16,255);const bs=grp4(v.toString(2),true);o={hint:'2進数を16進数に',q:bs,a:v.toString(16).toUpperCase(),
+      e:bs.split(' ').map(g=>`${g}→${parseInt(g,2).toString(16).toUpperCase()}`).join('　')};}
+    if(t==='h2d'){v=R(16,255);const hx=v.toString(16).toUpperCase(),hi=Math.floor(v/16),lo=v%16;
+      o={hint:'16進数を10進数に',q:hx,a:String(v),e:`${hi}×16 ＋ ${lo}×1 ＝ ${v}`};}
+    q=o;$('#qHint').textContent=o.hint;$('#qQ').textContent=o.q;$('#qA').textContent='';$('#qE').textContent='';
+  }
+  $('#qShow').onclick=()=>{$('#qA').textContent=q.a;$('#qE').textContent=q.e;};
+  $('#qNext').onclick=make;
+  $$('#qTypes .btn').forEach(bt=>bt.onclick=()=>{type=bt.dataset.t;$$('#qTypes .btn').forEach(x=>x.classList.toggle('on',x===bt));make();});
+  make();
+})();
+
+/* ---------- 開始 ---------- */
+const start=Math.max(0,Math.min(slides.length-1,(parseInt(location.hash.slice(1),10)||1)-1));
+slides[0].classList.add('active');go(start,false);
+</script>
+</body>
+</html>
