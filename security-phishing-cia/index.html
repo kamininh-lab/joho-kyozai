@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>情報セキュリティ ― フィッシングと3要素（提示用）</title>
+<style>
+:root{
+  --frame:#2b2f38; --bg:#fbfaf6; --card:#ffffff; --ink:#1d2433; --sub:#5d6678; --line:#d3d8e1;
+  --navy:#1f3a68; --accent:#e8892b; --hl:#fff1a8;
+  --blue:#1d6fd6; --blue-soft:#dbe9fb; --green:#13915a; --green-soft:#d5f2e3; --red:#d42b2b; --red-soft:#fbdada;
+  --purple:#7b3fc4; --purple-soft:#ece0fb; --ok:#13915a; --ok-soft:#d5f2e3; --dark:#2b2f38; --darkink:#ffd86b;
+  --c:#1d6fd6; --c-soft:#dbe9fb; --i:#7b3fc4; --i-soft:#ece0fb; --a:#13915a; --a-soft:#d5f2e3;
+}
+:root[data-theme=dark]{
+  --frame:#000; --bg:#151a23; --card:#1f2633; --ink:#eef1f6; --sub:#a9b2c2; --line:#3a4354;
+  --navy:#a9c8ff; --accent:#ffad5c; --hl:#5a4f12;
+  --blue:#62a8ff; --blue-soft:#172b46; --green:#4cd391; --green-soft:#12362a; --red:#ff6d6d; --red-soft:#4a1d1d;
+  --purple:#c39bff; --purple-soft:#2e2147; --ok:#4cd391; --ok-soft:#12362a; --dark:#0b0e13; --darkink:#ffd86b;
+  --c:#62a8ff; --c-soft:#172b46; --i:#c39bff; --i-soft:#2e2147; --a:#4cd391; --a-soft:#12362a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--frame);overflow:hidden}
+body{font-family:"BIZ UDPGothic","BIZ UDPゴシック","Meiryo","Yu Gothic",sans-serif;color:var(--ink)}
+.mono{font-family:"BIZ UDGothic","BIZ UDゴシック","Consolas",monospace}
+button{font:inherit;cursor:pointer}
+#deck{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;background:var(--bg);overflow:hidden}
+#prog{position:absolute;left:0;bottom:0;height:6px;background:var(--accent);transition:width .3s}
+.slide{position:absolute;inset:0;padding:38px 72px 44px;display:none;flex-direction:column}
+.slide.active{display:flex}
+.sh{display:flex;align-items:center;gap:20px;border-bottom:4px solid var(--navy);padding-bottom:10px;margin-bottom:18px;flex:none}
+.sh .tag{background:var(--navy);color:var(--bg);font-size:25px;padding:5px 14px;border-radius:8px;white-space:nowrap}
+.sh h2{margin:0;font-size:46px;color:var(--navy);line-height:1.2}
+.lv{margin-left:auto;font-size:22px;font-weight:bold;padding:4px 14px;border-radius:30px;white-space:nowrap;border:3px solid}
+.lv.k{color:var(--blue);border-color:var(--blue)} .lv.f{color:var(--purple);border-color:var(--purple)}
+.src{position:absolute;left:72px;bottom:12px;font-size:19px;color:var(--sub)}
+.body{flex:1;min-height:0;font-size:31px;line-height:1.5;position:relative}
+.lead{font-size:28px;margin:0 0 10px}
+b.k{color:var(--red)}
+.frag{opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s}
+.frag.shown{opacity:1;transform:none}
+.blank{display:inline-block;min-width:3em;padding:0 .25em;margin:0 .1em;border-bottom:4px solid var(--ink);text-align:center;
+  color:transparent;cursor:pointer;line-height:1.25;transition:color .3s,background .3s;border-radius:4px 4px 0 0}
+.blank:hover{background:var(--hl)}
+.blank.shown{color:var(--red);font-weight:bold}
+.row{display:flex;gap:24px}
+.col{flex:1;min-width:0}
+.box{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:14px 24px}
+.box.y{border-color:var(--accent);background:var(--hl)} .box.r{border-color:var(--red)} .box.g{border-color:var(--green)} .box.b{border-color:var(--blue)} .box.p{border-color:var(--purple)}
+.box h3{margin:0 0 6px;font-size:33px}
+.btn{background:var(--card);color:var(--ink);border:3px solid var(--navy);border-radius:12px;padding:5px 18px;font-size:25px}
+.btn:hover{background:var(--navy);color:var(--bg)}
+.btn.on{background:var(--navy);color:var(--bg)}
+.btn.go{border-color:var(--accent);background:var(--accent);color:#fff}
+.ctrl{display:flex;align-items:center;gap:14px;font-size:26px;flex-wrap:wrap}
+input.txt{font-size:26px;padding:3px 12px;border:3px solid var(--navy);border-radius:10px;background:var(--card);color:var(--ink);font-family:"BIZ UDGothic","Consolas",monospace}
+ul.pts{margin:0;padding-left:1.1em} ul.pts li{margin:.15em 0}
+.small{font-size:22px;color:var(--sub)}
+.ans{display:inline-block;background:var(--red);color:#fff;border-radius:12px;padding:0 18px;font-weight:bold}
+/* ---- 動く図（ステージ） ---- */
+.stage{position:relative;height:380px;background:var(--card);border:3px solid var(--line);border-radius:18px;overflow:hidden;flex:none}
+.tk{position:absolute;opacity:0;transform:scale(.8);transition:left .9s ease-in-out,top .9s ease-in-out,opacity .35s,transform .35s;
+  padding:5px 14px;border-radius:12px;font-size:25px;font-weight:bold;white-space:nowrap;border:3px solid var(--ink);background:var(--card);z-index:2;line-height:1.3}
+.tk.on{opacity:1;transform:none}
+.tk small{display:block;font-size:18px;font-weight:normal}
+.tk.zone{border-style:dashed;border-color:var(--line);font-size:22px;color:var(--sub);background:transparent;z-index:1;padding:4px 12px;transition:opacity .35s}
+.tk.zone.za{border-color:var(--blue)} .tk.zone.zb{border-color:var(--green)} .tk.zone.ze{border-color:var(--red);background:var(--red-soft);color:var(--red)} .tk.zone.zc{border-color:var(--purple);color:var(--purple)}
+.tk.lab{border:none;background:none;color:var(--sub);font-weight:normal;font-size:22px}
+.tk.ss{border-color:var(--accent);background:var(--hl);color:var(--ink)}
+.tk.sg{border-color:var(--blue);background:var(--blue-soft);color:var(--blue)}
+.tk.ok{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.tk.ng{border-color:var(--red);background:var(--red-soft);color:var(--red)}
+.tk.pp{border-color:var(--purple);background:var(--purple-soft);color:var(--purple)}
+.tk.tunnel{border-color:var(--green);background:var(--green-soft);color:var(--green);text-align:center;border-radius:40px}
+ol.steps{margin:10px 0 0;padding-left:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;column-gap:30px;font-size:24px;line-height:1.4}
+ol.steps li{margin:2px 0}
+/* ---- 問題 ---- */
+.q{font-size:25px;line-height:1.5}
+.q .opt{margin:2px 0 2px 1em}
+.bx{display:inline-block;border:3px solid var(--ink);padding:0 14px;margin:0 4px;font-weight:bold;line-height:1.2}
+table.tb{border-collapse:collapse;font-size:27px;width:100%}
+table.tb td,table.tb th{border:2px solid var(--line);padding:6px 14px;text-align:center}
+table.tb th{background:var(--navy);color:var(--bg);font-weight:normal}
+table.tb td.l{text-align:left}
+/* ---- URL ---- */
+.url{font-family:"BIZ UDGothic","BIZ UDゴシック","Consolas",monospace;font-size:46px;font-weight:bold;letter-spacing:.02em;white-space:nowrap}
+.useg{display:inline-flex;flex-direction:column;align-items:center;vertical-align:top}
+.useg .ul{font-size:22px;font-weight:normal;font-family:"BIZ UDPGothic","Meiryo",sans-serif;margin-top:6px;padding:2px 10px;border-radius:8px;white-space:nowrap}
+.u-s{color:var(--sub)} .u-p{color:var(--sub)}
+.dmk{border-radius:8px;transition:background .4s,box-shadow .4s,color .4s}
+.dmk.okbox{background:var(--ok-soft);color:var(--ok);box-shadow:0 0 0 4px var(--ok)}
+.dmk.ngbox{background:var(--red-soft);color:var(--red);box-shadow:0 0 0 4px var(--red)}
+.dmk.dim{opacity:.45}
+.chips{display:flex;align-items:flex-start;gap:14px;font-size:34px}
+.chips .c{display:flex;flex-direction:column;align-items:center}
+.chips .c b{font-family:"BIZ UDGothic","Consolas",monospace;border:3px solid var(--navy);border-radius:12px;padding:2px 16px;background:var(--card)}
+.chips .c span{font-size:22px;color:var(--sub);margin-top:4px}
+.chips .ar{font-size:40px;color:var(--accent);font-weight:bold;padding-top:2px}
+#utUrl span{transition:background .15s,color .15s;border-radius:3px}
+#utUrl span.rd{background:var(--hl)}
+#utUrl span.dmo{background:var(--ok-soft);color:var(--ok)}
+#utUrl span.dmn{background:var(--red-soft);color:var(--red)}
+.verdict{font-size:40px;font-weight:bold;text-align:center;min-height:62px;border-radius:14px;padding:4px;transition:opacity .3s}
+.verdict.ok{color:var(--ok);background:var(--ok-soft)} .verdict.ng{color:var(--red);background:var(--red-soft)}
+/* ---- カード ---- */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:10px 22px;cursor:pointer;min-height:180px;transition:border-color .3s,background .3s}
+.card .t{font-size:31px;font-weight:bold}
+.card .a{font-size:24px;margin-top:6px;visibility:hidden;line-height:1.45}
+.card .a b{font-size:30px}
+.card.open .a{visibility:visible}
+.card.open.no{border-color:var(--red)} .card.open.no .a b{color:var(--red)}
+.card.open.yes{border-color:var(--ok);background:var(--ok-soft)} .card.open.yes .a b{color:var(--ok)}
+/* ---- CIA ---- */
+.cia{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.cia .box{padding:10px 20px;font-size:27px;line-height:1.45}
+.cia h3{font-size:38px;margin:0}
+.cia .en{font-size:20px;color:var(--sub);margin-bottom:4px}
+.cia .k{font-weight:bold;font-size:21px;border-radius:8px;padding:0 8px;margin-right:6px;color:#fff}
+.cia .c1{border-color:var(--c)} .cia .c1 h3{color:var(--c)} .cia .c1 .k{background:var(--c)}
+.cia .c2{border-color:var(--i)} .cia .c2 h3{color:var(--i)} .cia .c2 .k{background:var(--i)}
+.cia .c3{border-color:var(--a)} .cia .c3 h3{color:var(--a)} .cia .c3 .k{background:var(--a)}
+.cia p{margin:6px 0}
+/* ---- 仕分け ---- */
+.sortq{font-size:40px;font-weight:bold;text-align:center;background:var(--card);border:4px solid var(--navy);border-radius:20px;padding:20px 24px;min-height:150px;display:flex;align-items:center;justify-content:center;line-height:1.35}
+.bins{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:16px}
+.bin{border:4px solid;border-radius:18px;padding:8px 14px;background:var(--card);cursor:pointer;min-height:290px;transition:transform .15s}
+.bin:hover{transform:translateY(-3px)}
+.bin h4{margin:0 0 6px;font-size:34px;text-align:center}
+.bin.C{border-color:var(--c)} .bin.C h4{color:var(--c)}
+.bin.I{border-color:var(--i)} .bin.I h4{color:var(--i)}
+.bin.A{border-color:var(--a)} .bin.A h4{color:var(--a)}
+.bin ul{margin:0;padding-left:1em;font-size:19px;line-height:1.35;color:var(--sub)}
+.bin.hit{animation:hit .5s}
+@keyframes hit{50%{transform:scale(1.04)}}
+.fb{font-size:28px;text-align:center;min-height:46px;margin-top:10px;font-weight:bold}
+.fb.ok{color:var(--ok)} .fb.ng{color:var(--red)}
+/* ---- 練習問題 ---- */
+.qtypes{display:flex;gap:10px;flex-wrap:wrap}
+.qtypes .btn{font-size:23px;padding:4px 14px}
+.qbig{font-weight:bold;text-align:center;margin:40px 0 10px;line-height:1.35;font-size:44px}
+.qans{font-size:54px;text-align:center;color:var(--red);font-weight:bold;min-height:80px;margin-top:24px}
+.qexp{font-size:28px;text-align:center;color:var(--sub);min-height:44px}
+/* ---- まとめ ---- */
+.bank{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.bank span{border:3px solid var(--navy);border-radius:30px;padding:2px 20px;font-size:27px}
+.sum p{margin:0 0 14px;font-size:31px}
+/* ---- タイトル ---- */
+.title{justify-content:center;align-items:center;text-align:center}
+.title .kicker{font-size:30px;color:var(--sub);letter-spacing:.06em}
+.title h1{font-size:104px;margin:14px 0 4px;color:var(--navy);letter-spacing:.04em}
+.title .subt{font-size:44px;color:var(--accent);font-weight:bold}
+.title .tfoot{position:absolute;bottom:40px;left:0;right:0;font-size:24px;color:var(--sub)}
+.tdeco{display:flex;gap:30px;margin-top:46px}
+.tdeco span{font-size:36px;font-weight:bold;padding:10px 26px;border-radius:16px;border:4px solid;opacity:0;animation:pop .6s forwards}
+.tdeco span:nth-child(1){border-color:var(--red);color:var(--red);background:var(--red-soft);animation-delay:.3s}
+.tdeco span:nth-child(2){border-color:var(--c);color:var(--c);background:var(--c-soft);animation-delay:.7s}
+.tdeco span:nth-child(3){border-color:var(--i);color:var(--i);background:var(--i-soft);animation-delay:1.1s}
+.tdeco span:nth-child(4){border-color:var(--a);color:var(--a);background:var(--a-soft);animation-delay:1.5s}
+@keyframes pop{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+/* ---- 操作 ---- */
+#ui{position:fixed;right:12px;bottom:12px;display:flex;gap:6px;align-items:center;opacity:.35;background:#222a;padding:4px 6px;border-radius:10px;transition:opacity .2s;z-index:10}
+#ui:hover{opacity:1}
+#ui button{background:#ffffffee;border:1px solid #888;border-radius:8px;padding:6px 12px;font-size:15px;color:#222}
+#pno{color:#fff;font-size:15px;padding:0 6px;font-family:Consolas,monospace}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:20}
+.ov.show{display:flex}
+.ovp{background:#fff;color:#222;border-radius:14px;padding:24px 32px;max-height:88vh;overflow:auto;min-width:420px;font-size:18px}
+.ovp h3{margin:0 0 12px}
+.ovp ol{margin:0;padding-left:2em;columns:2;column-gap:40px}
+.ovp li{margin:4px 0;cursor:pointer}
+.ovp li:hover{color:#1d6fd6;text-decoration:underline}
+.ovp table td{padding:3px 14px 3px 0}
+.ovp kbd{background:#eee;border:1px solid #bbb;border-radius:4px;padding:0 6px;font-family:Consolas,monospace}
+#black{position:fixed;inset:0;background:#000;display:none;z-index:30}
+#black.show{display:block}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- 1 タイトル -->
+<section class="slide title" data-title="タイトル">
+  <div class="kicker">鹿児島玉龍高校　情報Ⅰ ／ 共通テスト対策　第1問 問1</div>
+  <h1>情報セキュリティ</h1>
+  <div class="subt">フィッシング対策と 機密性・完全性・可用性</div>
+  <div class="tdeco"><span>🎣 フィッシング</span><span>🔒 機密性</span><span>✅ 完全性</span><span>🟢 可用性</span></div>
+  <div class="tfoot">→ / スペース：進む　← ：戻る　F：全画面　M：目次　B：画面を黒く　D：明暗　? ：操作一覧</div>
+</section>
+
+<!-- 2 問題の確認 -->
+<section class="slide" data-title="問題の確認">
+  <div class="sh"><span class="tag">問題</span><h2>今日の問題 ― 第1問 問1</h2><span class="lv k">共テ</span></div>
+  <div class="body row" style="gap:28px">
+    <div class="col box b q">
+      <h3>a　フィッシング対策（空欄 <span class="bx">ア</span>）</h3>
+      <p style="margin:4px 0 8px">Yさんは、よく使う決済会社を名のるメッセージを受け取った。「ポイントの期限が切れる」とあせらせる内容で、リンク先のサイトでクレジットカード情報を入力してしまった。<br>だまされないための有効な対策は <span class="bx">ア</span> こと。</p>
+      <div class="opt">⓪ 推測されにくいパスワードを設定する</div>
+      <div class="opt">① お店などのフリーWi-Fiを使わない</div>
+      <div class="opt">② 表示されたURLのドメイン名が、公式サイトのものか確かめる</div>
+      <div class="opt">③ httpsで始まるURLにだけアクセスする</div>
+    </div>
+    <div class="col box p q">
+      <h3>b　3つの行為は、どの要素？（<span class="bx">イ</span>～<span class="bx">エ</span>）</h3>
+      <p style="margin:4px 0 10px">次の行為は、機密性・完全性・可用性のどれに関わるか。同じものを何度選んでもよい。</p>
+      <table class="tb" style="font-size:25px">
+        <tr><td class="l">システムや機器の予備を用意しておく</td><td><span class="bx">イ</span></td></tr>
+        <tr><td class="l">スマートフォンを使った二要素認証を設定する</td><td><span class="bx">ウ</span></td></tr>
+        <tr><td class="l">電子署名を付けて文書を送る</td><td><span class="bx">エ</span></td></tr>
+      </table>
+      <div style="margin-top:12px;display:flex;justify-content:space-around;font-size:28px"><span>⓪ 機密性</span><span>① 完全性</span><span>② 可用性</span></div>
+    </div>
+  </div>
+  <div class="src">配布プリント 第1問 問1 をもとに作成（問題文は要約しています）</div>
+</section>
+
+<!-- 3 フィッシングの手口 -->
+<section class="slide" data-title="フィッシングの手口">
+  <div class="sh"><span class="tag">a 手口</span><h2>フィッシング ― 本物そっくりの「つり針」</h2><span class="lv k">共テ</span></div>
+  <div class="body">
+    <div class="stage" style="height:460px">
+      <div class="tk zone zb" data-p="10,10" data-base style="width:390px;height:434px">📱 玉龍生のスマホ</div>
+      <div class="tk zone za" data-p="1060,10" data-base style="width:384px;height:200px">🏦 本物のサイト<small class="mono">sakurajima-pay.jp</small></div>
+      <div class="tk zone ze" data-p="500,224" data-base style="width:440px;height:220px">🎣 偽サイト<small class="mono">sakurajima-pay.jp.point-check.top</small></div>
+      <div class="tk zone zc" data-p="1060,224" data-base style="width:384px;height:220px">😈 攻撃者</div>
+      <div class="tk lab" data-p="520,40" data-base>（見た目はそっくり）</div>
+      <div class="tk ss" data-id="sms" data-p="30,60">✉ 【さくらじまペイ】<small>ポイントが本日失効します！</small><small>▶ https://sakurajima-pay.jp.point-…</small></div>
+      <div class="tk sg" data-id="lk" data-p="30,200">👆 あせってタップ</div>
+      <div class="tk" data-id="pg" data-p="520,300">🖥 そっくりのログイン画面</div>
+      <div class="tk ng" data-id="card" data-p="30,290">💳 カード番号・有効期限<small>セキュリティコード</small></div>
+      <div class="tk ng" data-id="use" data-p="1080,370">✗ 不正に使われる</div>
+      <div class="tk ok" data-id="nv" data-p="1078,110">❗ 一度もアクセスしていない</div>
+    </div>
+    <ol class="steps" style="grid-template-rows:repeat(3,auto)">
+      <li class="frag" data-show="sms">① 「本日失効」など、<b class="k">あせらせる</b>メッセージが届く</li>
+      <li class="frag" data-show="lk pg">② リンクを開くと、本物そっくりの偽サイトが出る</li>
+      <li class="frag" data-show="card" data-move="card:520,360">③ 本物だと思い、カード情報を入力してしまう</li>
+      <li class="frag" data-move="card:1080,270" data-show="use">④ 情報は攻撃者に渡り、不正に使われる</li>
+      <li class="frag" data-show="nv"><b class="k">⑤ 本物には一度も行っていない！</b> 開く前に見抜こう</li>
+    </ol>
+  </div>
+  <div class="src">※「さくらじまペイ」とそのドメイン名は、説明のための架空のものです。</div>
+</section>
+
+<!-- 4 URLの読み方 -->
+<section class="slide" data-title="URLのどこを見る？">
+  <div class="sh"><span class="tag">a URL</span><h2>URLのどこを見る？ ― ドメイン名は「右から」</h2><span class="lv k">共テ</span></div>
+  <div class="body">
+    <div class="box" style="text-align:center;padding:18px 10px 12px">
+      <div class="url"><span class="useg"><span class="u-s">https://</span><span class="ul frag" style="color:var(--sub)">スキーム（通信の方式）</span></span><span class="useg"><span><span class="dmk" id="uW">www.</span><span class="dmk" id="uD">sakurajima-pay.jp</span></span><span class="ul frag" style="background:var(--blue-soft);color:var(--blue)">ホスト名（サーバの名前）</span></span><span class="useg"><span class="u-p">/point</span><span class="ul frag" style="color:var(--sub)">パス（ページの場所）</span></span></div>
+      <div class="frag" data-add="uD:okbox uW:dim" style="font-size:28px;margin-top:8px">ホスト名のうち <b style="color:var(--ok)">sakurajima-pay.jp</b> が <b>ドメイン名</b> ＝ ネット上の「住所」。登録した持ち主は世界に1つ。</div>
+    </div>
+    <div class="row" style="margin-top:16px;align-items:center">
+      <div class="frag" style="font-size:28px;flex:none;width:330px">ドメイン名は<br><b class="k">右（大きい範囲）から</b>読む</div>
+      <div class="chips frag">
+        <div class="c"><b>www</b><span>サーバ</span></div><div class="ar">←</div>
+        <div class="c"><b>sakurajima-pay</b><span>組織の名前</span></div><div class="ar">←</div>
+        <div class="c"><b>jp</b><span>日本</span></div>
+      </div>
+      <div class="frag small" style="font-size:22px">住所なら<br>「日本 → 鹿児島県 → 鹿児島市…」と<br>大きい方から決まるのと同じ</div>
+    </div>
+    <div class="box r frag" style="margin-top:16px;text-align:center;padding:12px 10px">
+      <div style="font-size:26px;text-align:left">では、これは？</div>
+      <div class="url" style="font-size:44px"><span class="u-s">https://</span><span class="dmk" id="fS">sakurajima-pay.jp.</span><span class="dmk" id="fD">point-check.top</span><span class="u-p">/login</span></div>
+      <div class="frag" data-add="fD:ngbox fS:dim" style="font-size:28px;margin-top:6px">右から読むと、ドメイン名は <b style="color:var(--red)">point-check.top</b>。左の sakurajima-pay.jp は<b class="k">ただの飾り</b>（持ち主が自由につけられる）。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 ドメイン判定ツール -->
+<section class="slide" data-title="ドメイン名チェッカー" data-demo="UT">
+  <div class="sh"><span class="tag">a 体験</span><h2>ドメイン名チェッカー ― 公式は sakurajima-pay.jp</h2><span class="lv k">共テ</span></div>
+  <div class="body">
+    <p class="lead">クラスで「本物？偽物？」を予想してから［判定する］を押そう。右端から1文字ずつ読んで、ドメイン名を取り出します。</p>
+    <div class="box" style="text-align:center;padding:30px 10px;min-height:150px"><div class="url" id="utUrl" style="font-size:50px"></div></div>
+    <div class="ctrl" style="justify-content:center;margin:18px 0"><button class="btn go" id="utRun">判定する</button><button class="btn" id="utNext">次のURL</button>
+      <span style="margin-left:24px">自分で入力：</span><input class="txt" id="utIn" style="width:560px" placeholder="https://..."><button class="btn" id="utUse">表示</button></div>
+    <div class="verdict" id="utV"></div>
+    <div class="qexp" id="utE" style="margin-top:8px"></div>
+  </div>
+  <div class="src">※ 例は架空のドメイン名。co.jp・ac.jp などは右から3つ目までがドメイン名（例：sakura.co.jp）</div>
+</section>
+
+<!-- 6 選択肢の検討 -->
+<section class="slide" data-title="a の選択肢を検討">
+  <div class="sh"><span class="tag">a 解説</span><h2>選択肢を1つずつ検討しよう（クリックで開く）</h2><span class="lv k">共テ</span></div>
+  <div class="body">
+    <div class="cards" id="cards">
+      <div class="card no"><div class="t">⓪ 推測されにくいパスワード</div><div class="a"><b>✗</b> 偽サイトに自分で入力したら、どんなに強いパスワードでもそのまま盗まれる。今回の手口は防げない。</div></div>
+      <div class="card no"><div class="t">① フリーWi-Fiを使わない</div><div class="a"><b>✗</b> 通信の盗み見への対策。今回の原因はメッセージのリンクで、スマホの回線でも同じようにだまされる。</div></div>
+      <div class="card yes"><div class="t">② URLのドメイン名を確かめる</div><div class="a"><b>○ 正解</b> 偽サイトは見た目をまねできても、<b style="font-size:24px">公式と同じドメイン名は使えない</b>。入力する前に確かめれば防げる。</div></div>
+      <div class="card no"><div class="t">③ httpsのURLにだけアクセス</div><div class="a"><b>✗</b> 偽サイトも https にできる。https は「通信が暗号化されている」ことを示すだけで、相手が本物とは限らない（次のスライド）。</div></div>
+    </div>
+    <div class="ctrl" style="margin-top:14px"><button class="btn" id="cardsAll">ぜんぶ開く</button><button class="btn" id="cardsReset">閉じる</button>
+      <span class="frag" style="margin-left:auto;font-size:40px;font-weight:bold">答え　<span class="bx">ア</span> ＝ <span class="ans">②</span></span></div>
+  </div>
+</section>
+
+<!-- 7 https -->
+<section class="slide" data-title="httpsなら安全？">
+  <div class="sh"><span class="tag">a 発展</span><h2>鍵マーク（https）があれば本物？</h2><span class="lv f">共テ＋情報処理</span></div>
+  <div class="body">
+    <div class="stage" style="height:400px">
+      <div class="tk zone zb" data-p="10,10" data-base style="width:380px;height:374px">📱 玉龍生のスマホ</div>
+      <div class="tk zone ze" data-p="1060,10" data-base style="width:384px;height:374px">🎣 偽サイト（＝攻撃者）<small class="mono">point-check.top</small></div>
+      <div class="tk lab" data-p="610,20" data-base>⇄ インターネット ⇄</div>
+      <div class="tk ss" data-id="lock" data-p="30,70">🔒 https://…check.top</div>
+      <div class="tk sg" data-id="cert" data-p="1080,90">📜 サーバ証明書<small>「point-check.top の持ち主です」</small></div>
+      <div class="tk tunnel" data-id="tun" data-p="400,180" style="width:650px">🔐 暗号化された通信（途中の人には読めない）</div>
+      <div class="tk ng" data-id="card" data-p="30,290">💳 カード情報</div>
+      <div class="tk ng" data-id="read" data-p="1080,300">😈 復号して読める！</div>
+      <div class="tk ok" data-id="safe" data-p="480,270">👀 途中での盗み見は防げる</div>
+    </div>
+    <ol class="steps" style="grid-template-rows:repeat(2,auto)">
+      <li class="frag" data-show="cert lock">① 偽サイトも自分のドメインの証明書は取れる → 鍵マーク</li>
+      <li class="frag" data-show="tun safe">② 通信は暗号化される（途中での盗み見は防げる）</li>
+      <li class="frag" data-show="card" data-hide="safe" data-move="card:1080,240">③ でも、入力したカード情報が届く先は攻撃者</li>
+      <li class="frag" data-show="read"><b class="k">④ 相手が偽物なら、暗号化していても読まれる</b></li>
+    </ol>
+    <div class="box y frag" style="margin-top:10px;text-align:center;font-size:30px;padding:8px">鍵マーク ＝「<b>この相手と暗号化して通信している</b>」　≠　「<b class="k">相手が本物の会社</b>」</div>
+  </div>
+  <div class="src">証明書と認証局のしくみは「デジタル署名と公開鍵暗号」のツールで扱っています。</div>
+</section>
+
+<!-- 8 対策 -->
+<section class="slide" data-title="フィッシングから身を守る">
+  <div class="sh"><span class="tag">a まとめ</span><h2>フィッシングから身を守る</h2><span class="lv k">共テ</span></div>
+  <div class="body row" style="gap:28px">
+    <div class="col box b">
+      <h3>🛡 開く前・入力する前</h3>
+      <ul class="pts" style="font-size:30px;line-height:1.45">
+        <li class="frag">メッセージのリンクから開かない。<b>公式アプリやブックマーク</b>から開く</li>
+        <li class="frag">URLの<b>ドメイン名</b>を右から読んで、公式と同じか確かめる</li>
+        <li class="frag">「本日失効」「アカウント停止」など、<b>あせらせる文面</b>ほど疑う</li>
+        <li class="frag"><b>二要素認証</b>を設定しておく（パスワードを盗まれても入られにくい）</li>
+      </ul>
+    </div>
+    <div class="col box r">
+      <h3>🚨 入力してしまったら</h3>
+      <ul class="pts" style="font-size:30px;line-height:1.45">
+        <li class="frag">すぐにカード会社などに連絡する（電話番号は<b>カードの裏面や公式サイト</b>で調べる。メッセージの番号は使わない）</li>
+        <li class="frag">同じパスワードを使っているサービスは、すべて変更する</li>
+        <li class="frag">一人でかかえこまず、家の人や先生に相談する</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 9 3要素 -->
+<section class="slide" data-title="情報セキュリティの3要素">
+  <div class="sh"><span class="tag">b 3要素</span><h2>情報セキュリティの3要素（CIA）</h2><span class="lv k">共テ</span></div>
+  <div class="body">
+    <div class="cia">
+      <div class="box c1"><h3>🔒 機密性</h3><div class="en">Confidentiality</div>
+        <p><b>許可された人だけ</b>が情報を見たり使ったりできること</p>
+        <p class="frag"><span class="k">例</span>テストの成績は、本人と担任の先生だけが見られる</p>
+        <p class="frag"><span class="k">脅威</span>盗み見・不正ログイン・情報漏えい</p>
+        <p class="frag"><span class="k">対策</span>パスワード、二要素認証、暗号化、アクセス権の設定</p></div>
+      <div class="box c2"><h3>✅ 完全性</h3><div class="en">Integrity</div>
+        <p>情報が<b>正しく、書きかえられていない</b>こと</p>
+        <p class="frag"><span class="k">例</span>体育祭の得点集計が、だれにも書きかえられず正しい</p>
+        <p class="frag"><span class="k">脅威</span>改ざん・入力ミス</p>
+        <p class="frag"><span class="k">対策</span>電子署名、ハッシュ値の比較、変更履歴の記録</p></div>
+      <div class="box c3"><h3>🟢 可用性</h3><div class="en">Availability</div>
+        <p>必要なときに<b>いつでも使える</b>こと</p>
+        <p class="frag"><span class="k">例</span>桜島の降灰で休校になった朝でも、学校の連絡サイトが見られる</p>
+        <p class="frag"><span class="k">脅威</span>故障・停電・災害・アクセス集中の攻撃</p>
+        <p class="frag"><span class="k">対策</span>予備の機器、バックアップ、無停電電源装置（UPS）</p></div>
+    </div>
+    <div class="frag" style="text-align:center;font-size:28px;margin-top:14px">見分け方：<b style="color:var(--c)">見られたら困る</b>？　<b style="color:var(--i)">書きかえられたら困る</b>？　<b style="color:var(--a)">止まったら困る</b>？</div>
+  </div>
+  <div class="src">例の場面は架空のものです。</div>
+</section>
+
+<!-- 10 仕分け -->
+<section class="slide" data-title="3要素に仕分けよう" data-demo="SO">
+  <div class="sh"><span class="tag">b 体験</span><h2>3要素に仕分けよう（箱をクリック）</h2><span class="lv k">共テ</span></div>
+  <div class="body">
+    <div class="sortq" id="soQ"></div>
+    <div class="fb" id="soF"></div>
+    <div class="bins">
+      <div class="bin C" data-k="C"><h4>🔒 機密性</h4><ul></ul></div>
+      <div class="bin I" data-k="I"><h4>✅ 完全性</h4><ul></ul></div>
+      <div class="bin A" data-k="A"><h4>🟢 可用性</h4><ul></ul></div>
+    </div>
+    <div class="ctrl" style="justify-content:center;margin-top:10px"><span id="soS" style="min-width:200px"></span><button class="btn go" id="soNext">次のカード</button><button class="btn" id="soReset">はじめから</button></div>
+  </div>
+  <div class="src">見られたら困る → 機密性　／　書きかえられたら困る → 完全性　／　止まったら困る → 可用性</div>
+</section>
+
+<!-- 11 問bの解説 -->
+<section class="slide" data-title="b の解説">
+  <div class="sh"><span class="tag">b 解説</span><h2>b の解説 ― 「何を守るための行為か」を考える</h2><span class="lv k">共テ</span></div>
+  <div class="body">
+    <table class="tb" style="font-size:28px">
+      <tr><th style="width:30%">行為</th><th>何が起きても大丈夫にする？</th><th style="width:20%">答え</th></tr>
+      <tr><td class="l">システムや機器の<br>予備を用意しておく</td><td class="l frag">故障しても、予備に切りかえて<b>使い続けられる</b><br><span class="small">止まったら困る → 止まらないようにする</span></td><td><span class="bx">イ</span> <span class="blank">② 可用性</span></td></tr>
+      <tr><td class="l">スマートフォンを使った<br>二要素認証を設定する</td><td class="l frag">パスワードが漏れても、<b>本人以外はログインできない</b><br><span class="small">見られたら困る → 許可された人だけにする</span></td><td><span class="bx">ウ</span> <span class="blank">⓪ 機密性</span></td></tr>
+      <tr><td class="l">電子署名を付けて<br>文書を送る</td><td class="l frag">途中で書きかえられたら、受け取った側が<b>気づける</b><br><span class="small">書きかえられたら困る → 改ざんを検出する</span></td><td><span class="bx">エ</span> <span class="blank">① 完全性</span></td></tr>
+    </table>
+    <div class="box y frag" style="margin-top:18px;font-size:27px">⚠ ひっかけ注意：二要素認証は「認証」なので完全性と迷いやすいが、目的は<b>なりすましログインを防いで、許可された人だけが使えるようにする</b>こと → 機密性。<br>電子署名は内容を<b>暗号化しない</b>（読まれるのは防げない）ので、機密性ではない。</div>
+  </div>
+  <div class="src">空欄はクリックか → で表示。</div>
+</section>
+
+<!-- 12 二要素認証 -->
+<section class="slide" data-title="二要素認証のしくみ">
+  <div class="sh"><span class="tag">b 発展</span><h2>二要素認証 ― 盗まれたパスワードだけでは入れない</h2><span class="lv f">共テ＋情報処理</span></div>
+  <div class="body">
+    <div class="stage" style="height:410px">
+      <div class="tk zone zb" data-p="10,10" data-base style="width:400px;height:384px">🧑 玉龍生</div>
+      <div class="tk zone za" data-p="530,10" data-base style="width:400px;height:384px">🏫 学習サイトのログイン</div>
+      <div class="tk zone ze" data-p="1050,10" data-base style="width:394px;height:384px">😈 攻撃者</div>
+      <div class="tk ss" data-p="30,60" data-base>🔑 パスワード<small>知っているもの（知識）</small></div>
+      <div class="tk sg" data-p="30,150" data-base>📱 スマートフォン<small>持っているもの（所持）</small></div>
+      <div class="tk pp" data-p="30,240" data-base>👆 指紋・顔<small>本人の特徴（生体）</small></div>
+      <div class="tk ss" data-id="pwE" data-p="30,60">🔑 パスワード<small>（フィッシングで盗まれた）</small></div>
+      <div class="tk" data-id="ask" data-p="550,160">❓ スマホに届いた<small>確認コードを入力してください</small></div>
+      <div class="tk sg" data-id="code" data-p="560,250">🔢 確認コード 482913</div>
+      <div class="tk ng" data-id="no" data-p="550,300">✗ ログインできない</div>
+    </div>
+    <ol class="steps" style="grid-template-rows:repeat(2,auto)">
+      <li class="frag" data-show="pwE" data-move="pwE:1070,60">① パスワードが盗まれた（問 a の被害）</li>
+      <li class="frag" data-move="pwE:550,60" data-show="ask">② 攻撃者がログイン → 2つ目の要素を求められる</li>
+      <li class="frag" data-show="code" data-move="code:30,322">③ 確認コードは<b>玉龍生のスマホにだけ</b>届く</li>
+      <li class="frag" data-show="no"><b class="k">④ コードを知らない攻撃者は入れない → 機密性を守る</b></li>
+    </ol>
+    <div class="box y frag" style="margin-top:8px;font-size:25px;padding:8px 20px">二要素 ＝ <b>種類のちがう</b>2つを組み合わせる。「パスワード＋秘密の質問」はどちらも「知っているもの」なので二要素ではない（二段階認証）。</div>
+  </div>
+</section>
+
+<!-- 13 電子署名と完全性 -->
+<section class="slide" data-title="電子署名はなぜ完全性？">
+  <div class="sh"><span class="tag">b 発展</span><h2>電子署名はなぜ「完全性」？</h2><span class="lv f">共テ＋情報処理</span></div>
+  <div class="body">
+    <div class="stage" style="height:300px">
+      <div class="tk zone za" data-p="10,10" data-base style="width:400px;height:274px">🏫 生徒会（送信者）</div>
+      <div class="tk zone zb" data-p="1040,10" data-base style="width:404px;height:274px">🧑 玉龍生（受信者）</div>
+      <div class="tk lab" data-p="600,20" data-base>→ インターネット →</div>
+      <div class="tk zone ze" data-id="zx" data-p="480,180" style="width:500px;height:104px">😈 途中で書きかえる人</div>
+      <div class="tk" data-id="doc" data-p="30,70" data-base>📄 集合は8時</div>
+      <div class="tk sg" data-id="sig" data-p="30,140">🖋 電子署名</div>
+      <div class="tk ng" data-id="doc2" data-p="600,90">📄 集合は9時</div>
+      <div class="tk ng" data-id="bad" data-p="1060,200">✗ 署名が合わない！</div>
+    </div>
+    <ol class="steps" style="grid-template-rows:repeat(2,auto)">
+      <li class="frag" data-show="sig">① 生徒会が、文書に電子署名を付ける</li>
+      <li class="frag" data-move="doc:600,90 sig:600,140">② 文書と署名を送る（中身は暗号化されていない）</li>
+      <li class="frag" data-show="zx doc2" data-hide="doc">③ 途中で「9時」に書きかえられた</li>
+      <li class="frag" data-move="doc2:1060,70 sig:1060,140" data-show="bad">④ 受信側の検証で一致せず → <b class="k">改ざんに気づける</b></li>
+    </ol>
+    <div class="row frag" style="margin-top:12px">
+      <div class="col box p" style="font-size:25px;padding:8px 20px"><b>共テでは</b>：改ざんを検出できる → <b style="color:var(--i)">完全性</b>。<br>（書きかえ自体は防げないが、気づけるので正しさを保てる）</div>
+      <div class="col box" style="font-size:25px;padding:8px 20px"><b>情報処理技術者試験では</b>：さらに <b>真正性</b>（本人が作った）・<b>否認防止</b>（「送っていない」と言わせない）も覚える。</div>
+    </div>
+  </div>
+  <div class="src">しくみの詳しい流れは「デジタル署名と公開鍵暗号」のツールで扱っています。</div>
+</section>
+
+<!-- 14 練習問題 -->
+<section class="slide" data-title="練習問題" data-demo="QZ">
+  <div class="sh"><span class="tag">練習</span><h2>練習問題</h2><span class="lv f">共テ＋情報処理</span></div>
+  <div class="body">
+    <div class="qtypes" id="qtypes"></div>
+    <div class="qbig" id="qq"></div>
+    <div class="qans frag" id="qa"></div>
+    <div class="qexp frag" id="qe"></div>
+    <div class="ctrl" style="justify-content:center;margin-top:16px"><button class="btn" id="qshow">答えを見る</button><button class="btn go" id="qnext">次の問題（N）</button></div>
+  </div>
+  <div class="src">→ で答え・解説を表示。問題の種類はボタンで選べます。URLの例は架空のものです。</div>
+</section>
+
+<!-- 15 まとめ -->
+<section class="slide" data-title="まとめ">
+  <div class="sh"><span class="tag">まとめ</span><h2>まとめ</h2></div>
+  <div class="body sum">
+    <div class="bank"><span>可用性</span><span>ドメイン名</span><span>圧縮</span><span>暗号化</span><span>機密性</span><span>フィッシング</span><span>パス</span><span>完全性</span></div>
+    <p>本物そっくりの偽サイトに誘導して情報を盗む手口を <span class="blank">フィッシング</span> という。URLの <span class="blank">ドメイン名</span> を右から読み、公式サイトと同じか確かめる。</p>
+    <p>https（鍵マーク）は、通信が <span class="blank">暗号化</span> されていることを示すが、相手が本物であることまでは保証しない。</p>
+    <p>許可された人だけが使える <span class="blank">機密性</span>、正しく書きかえられていない <span class="blank">完全性</span>、必要なときに使える <span class="blank">可用性</span> を、情報セキュリティの3要素という。</p>
+    <p style="font-size:36px;font-weight:bold">答え　<span class="bx">ア</span> <span class="blank">②</span>　<span class="bx">イ</span> <span class="blank">②</span>　<span class="bx">ウ</span> <span class="blank">⓪</span>　<span class="bx">エ</span> <span class="blank">①</span></p>
+  </div>
+  <div class="src">語群のうち2つは使わない言葉です</div>
+</section>
+
+<div id="prog"></div>
+</div>
+
+<div id="ui">
+  <button id="bPrev" title="戻る（←）">◀</button><span id="pno"></span><button id="bNext" title="進む（→）">▶</button>
+  <button id="bMenu">目次</button><button id="bTheme">明暗</button><button id="bFull">全画面</button><button id="bHelp">？</button>
+</div>
+<div class="ov" id="ovMenu"><div class="ovp"><h3>目次（クリックで移動）</h3><ol id="menuList"></ol></div></div>
+<div class="ov" id="ovHelp"><div class="ovp"><h3>操作一覧</h3>
+<table>
+<tr><td><kbd>→</kbd> <kbd>スペース</kbd> <kbd>Enter</kbd> <kbd>PageDown</kbd></td><td>進む（空欄・アニメーションを順に表示してから次のスライドへ）</td></tr>
+<tr><td><kbd>←</kbd> <kbd>PageUp</kbd></td><td>戻る（アニメーションも1つ戻る）</td></tr>
+<tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>最初 / 最後のスライド</td></tr>
+<tr><td><kbd>F</kbd></td><td>全画面のオン・オフ</td></tr>
+<tr><td><kbd>M</kbd></td><td>目次</td></tr>
+<tr><td><kbd>B</kbd> <kbd>.</kbd></td><td>画面を黒くする（もう一度押すと戻る）</td></tr>
+<tr><td><kbd>D</kbd></td><td>明るい表示 / 暗い表示</td></tr>
+<tr><td><kbd>N</kbd></td><td>練習問題のスライドで、次の問題</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>入力欄から抜ける・画面を閉じる</td></tr>
+<tr><td>空欄・カードをクリック</td><td>その答えだけ出す・隠す</td></tr>
+</table>
+<p style="margin:12px 0 0;color:#666">入力欄に入力中は、矢印キーでスライドは進みません（Esc で抜けます）。<br>URLの末尾に <kbd>#10</kbd> のように番号をつけると、そのスライドから始められます。</p>
+</div></div>
+<div id="black"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const tok={};
+function seq(key){tok[key]=(tok[key]||0)+1;const t=tok[key];return (fn,ms)=>setTimeout(()=>{if(tok[key]===t)fn();},ms);}
+function stopAll(){for(const k in tok)tok[k]++;}
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[rnd(0,a.length-1)];
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- 画面の大きさ ---------- */
+const deck=$('#deck');
+function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);deck.style.transform=`translate(-50%,-50%) scale(${s})`;}
+addEventListener('resize',fit);fit();
+
+/* ---------- 動く図・強調 ---------- */
+function stageApply(slide){
+  const st=slide.querySelector('.stage');
+  if(st){
+    const T=id=>st.querySelector(`[data-id="${id}"]`);
+    st.querySelectorAll('.tk').forEach(t=>{t.classList.toggle('on',t.dataset.base!==undefined);const[x,y]=t.dataset.p.split(',');t.style.left=x+'px';t.style.top=y+'px';});
+    slide.querySelectorAll('.frag.shown').forEach(f=>{
+      (f.dataset.show||'').split(' ').filter(Boolean).forEach(id=>T(id).classList.add('on'));
+      (f.dataset.hide||'').split(' ').filter(Boolean).forEach(id=>T(id).classList.remove('on'));
+      (f.dataset.move||'').split(' ').filter(Boolean).forEach(s=>{const[id,xy]=s.split(':');const[x,y]=xy.split(',');const t=T(id);t.style.left=x+'px';t.style.top=y+'px';});
+    });
+  }
+  // data-add="要素id:クラス" … そのfragが出ているあいだ、要素にクラスをつける
+  const adds=[...slide.querySelectorAll('[data-add]')];
+  adds.forEach(f=>f.dataset.add.split(' ').forEach(s=>{const[id,c]=s.split(':');document.getElementById(id).classList.remove(c);}));
+  adds.filter(f=>f.classList.contains('shown')).forEach(f=>f.dataset.add.split(' ').forEach(s=>{const[id,c]=s.split(':');document.getElementById(id).classList.add(c);}));
+}
+
+/* ---------- スライド送り ---------- */
+const slides=$$('.slide');let cur=0;
+const steps=i=>[...slides[i].querySelectorAll('.frag,.blank')];
+const demos={};
+function refresh(){const d=slides[cur].dataset.demo;if(d&&demos[d])demos[d]();stageApply(slides[cur]);}
+function go(i,showAll){
+  if(i<0||i>=slides.length)return;
+  slides[cur].classList.remove('active');cur=i;slides[cur].classList.add('active');
+  if(showAll!==undefined)steps(cur).forEach(e=>e.classList.toggle('shown',showAll));
+  $('#pno').textContent=`${cur+1} / ${slides.length}`;
+  $('#prog').style.width=((cur+1)/slides.length*100)+'%';
+  history.replaceState(null,'','#'+(cur+1));
+  stopAll();refresh();
+}
+function next(){const f=steps(cur).find(e=>!e.classList.contains('shown'));if(f){f.classList.add('shown');stageApply(slides[cur]);return;}go(cur+1,false);}
+function prev(){const sh=steps(cur).filter(e=>e.classList.contains('shown'));if(sh.length){sh[sh.length-1].classList.remove('shown');stageApply(slides[cur]);return;}go(cur-1,true);}
+$$('.blank').forEach(b=>b.addEventListener('click',()=>b.classList.toggle('shown')));
+$('#bNext').onclick=next;$('#bPrev').onclick=prev;
+function toggleFull(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{});}
+function toggleTheme(){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'':'dark';}
+function closeOv(){$$('.ov').forEach(o=>o.classList.remove('show'));}
+$('#bFull').onclick=toggleFull;$('#bTheme').onclick=toggleTheme;
+$('#bMenu').onclick=()=>$('#ovMenu').classList.add('show');
+$('#bHelp').onclick=()=>$('#ovHelp').classList.add('show');
+$$('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeOv();}));
+slides.forEach((s,i)=>{const li=document.createElement('li');li.textContent=s.dataset.title;li.onclick=()=>{closeOv();go(i,false);};$('#menuList').appendChild(li);});
+addEventListener('keydown',e=>{
+  const t=e.target,tag=t.tagName;
+  if(e.key==='Escape'){closeOv();$('#black').classList.remove('show');if(document.activeElement)document.activeElement.blur();return;}
+  if(tag==='INPUT'&&t.type==='text'){if(e.key==='Enter'&&t.id==='utIn'){utLoad(t.value);t.blur();}return;}
+  if(tag==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
+  if($('#black').classList.contains('show')&&!['b','B','.'].includes(e.key)){$('#black').classList.remove('show');e.preventDefault();return;}
+  let h=true;
+  switch(e.key){
+    case'ArrowRight':case'ArrowDown':case' ':case'PageDown':case'Enter':next();break;
+    case'ArrowLeft':case'ArrowUp':case'PageUp':case'Backspace':prev();break;
+    case'Home':go(0,false);break;
+    case'End':go(slides.length-1,true);break;
+    case'f':case'F':toggleFull();break;
+    case'm':case'M':$('#ovMenu').classList.toggle('show');break;
+    case'b':case'B':case'.':$('#black').classList.toggle('show');break;
+    case'd':case'D':toggleTheme();break;
+    case'n':case'N':if(slides[cur].dataset.demo==='QZ')newQ();else if(slides[cur].dataset.demo==='SO')soNext();else if(slides[cur].dataset.demo==='UT')utNext();else h=false;break;
+    case'?':case'h':case'H':$('#ovHelp').classList.toggle('show');break;
+    default:h=false;
+  }
+  if(h)e.preventDefault();
+});
+
+/* ---------- ドメイン名 ---------- */
+const OFFICIAL='sakurajima-pay.jp';
+const SLD=['co','ne','or','ac','go','ed','lg','ad','gr'];
+function splitUrl(u){const m=/^([a-zA-Z][\w+.-]*:\/\/)?([^\/?#:@]+)(.*)$/.exec(u.trim());if(!m)return null;return{s:m[1]||'',h:m[2].toLowerCase(),r:m[3]||''};}
+function regDomain(h){const L=h.split('.').filter(Boolean);if(L.length>=3&&L[L.length-1]==='jp'&&SLD.includes(L[L.length-2]))return L.slice(-3).join('.');return L.slice(-2).join('.');}
+const URLS=[
+ ['https://www.sakurajima-pay.jp/point',''],
+ ['https://member.sakurajima-pay.jp/login','左についている member はサーバの名前。ドメイン名は公式と同じ。'],
+ ['https://sakurajima-pay.jp/',''],
+ ['https://sakurajima-pay.jp.point-check.top/login','左の sakurajima-pay.jp は飾り。持ち主は point-check.top。'],
+ ['https://www.sakurajlma-pay.jp/login','よく見ると i が l（エル）になっている、にせのドメイン名。'],
+ ['https://www.sakurajima-pay-jp.com/','「-jp.com」までふくめて、別のドメイン名。'],
+ ['https://sakurajima-pay.secure-login.net/','持ち主は secure-login.net。sakurajima-pay はただのサーバ名。'],
+ ['https://www.sakurajima-pay.co/point','.jp ではなく .co。1文字ちがえば別の持ち主。'],
+ ['https://login-sakurajima-pay.jp/','前に「login-」がついた、別のドメイン名。'],
+ ['https://www.sakurajima-pay.jp.verify-account.com/','右から読むと verify-account.com。'],
+ ['https://pay.sakurajima-pay.jp/card','pay はサーバの名前。ドメイン名は公式と同じ。']];
+let utOrder=[],utCur=null;
+function utLoad(u){const p=splitUrl(u);if(!p||!p.h.includes('.'))return;seq('ut');utCur={u,p,note:(URLS.find(x=>x[0]===u)||['',''])[1]};
+  $('#utUrl').innerHTML=`<span style="color:var(--sub)">${esc(p.s)}</span>`+[...p.h].map(c=>`<span class="hc">${esc(c)}</span>`).join('')+`<span style="color:var(--sub)">${esc(p.r)}</span>`;
+  const n=p.h.length+p.s.length+p.r.length;$('#utUrl').style.fontSize=Math.min(50,Math.floor(1400/(n*0.55)))+'px';
+  $('#utV').textContent='';$('#utV').className='verdict';$('#utE').textContent='';}
+function utNext(){if(!utOrder.length)utOrder=URLS.map(x=>x[0]).sort(()=>Math.random()-.5);utLoad(utOrder.pop());}
+function utRun(){if(!utCur)return;const at=seq('ut');const hc=$$('#utUrl .hc');const h=utCur.p.h,d=regDomain(h),start=h.length-d.length,ok=d===OFFICIAL;
+  hc.forEach(s=>s.className='hc');$('#utV').textContent='';$('#utV').className='verdict';$('#utE').textContent='';
+  let k=0;for(let i=hc.length-1;i>=start;i--,k++){const j=i;at(()=>hc[j].classList.add('rd'),k*70);}
+  at(()=>{hc.forEach((s,i)=>{s.classList.remove('rd');if(i>=start)s.classList.add(ok?'dmo':'dmn');});
+    $('#utV').className='verdict '+(ok?'ok':'ng');
+    $('#utV').textContent=ok?`ドメイン名 ${d} → 公式と同じ ✓`:`ドメイン名 ${d} → 公式（${OFFICIAL}）ではない ✗`;
+    $('#utE').textContent=utCur.note||(ok?'公式のドメイン名。':'公式とちがう持ち主のサイト。入力してはいけない。');},k*70+350);}
+demos.UT=()=>{if(!utCur)utNext();};
+$('#utRun').onclick=utRun;$('#utNext').onclick=utNext;$('#utUse').onclick=()=>utLoad($('#utIn').value);
+
+/* ---------- カード ---------- */
+$$('#cards .card').forEach(c=>c.onclick=()=>c.classList.toggle('open'));
+$('#cardsAll').onclick=()=>$$('#cards .card').forEach(c=>c.classList.add('open'));
+$('#cardsReset').onclick=()=>$$('#cards .card').forEach(c=>c.classList.remove('open'));
+
+/* ---------- 仕分け ---------- */
+const CIA={C:'機密性',I:'完全性',A:'可用性'};
+const SORT=[
+ ['成績のファイルにパスワードをかける','C','本人と先生以外に見られないようにする'],
+ ['USBメモリのデータを暗号化しておく','C','落としても中身を読まれない'],
+ ['名簿のファイルを開ける人を、担任の先生だけにする','C','アクセス権で、見られる人を限る'],
+ ['席を離れるときは、パソコンの画面をロックする','C','のぞき見や勝手な操作を防ぐ'],
+ ['画面にのぞき見防止フィルターを貼る','C','横から見られないようにする'],
+ ['受け取ったファイルのハッシュ値を、公表された値と比べる','I','書きかえられていないか確かめる'],
+ ['体育祭の得点表を、変更の履歴が残る形で管理する','I','だれがいつ書きかえたか追える'],
+ ['入力した点数を、別の人がもう一度チェックする','I','入力ミスを見つけて正しさを保つ'],
+ ['Webページが勝手に書きかえられていないか、定期的に確かめる','I','改ざんを早く見つける'],
+ ['データのバックアップを、別の場所にもとっておく','A','壊れても元にもどして使い続けられる'],
+ ['停電に備えて、無停電電源装置（UPS）をつなぐ','A','電気が止まってもすぐには止まらない'],
+ ['アクセスが集中しても止まらないよう、サーバを複数台にする','A','使えなくなるのを防ぐ'],
+ ['大量のアクセスでサーバを止める攻撃への対策をする','A','サービスが止まるのを防ぐ'],
+ ['台風に備えて、学校のサイトを別の地域のサーバにも置く','A','災害時も見られるようにする']];
+let soDeck=[],soItem=null,soDone=false,soScore=[0,0];
+function soNext(){if(!soDeck.length)soDeck=SORT.slice().sort(()=>Math.random()-.5);soItem=soDeck.pop();soDone=false;
+  $('#soQ').textContent=soItem[0];$('#soF').textContent='';$('#soF').className='fb';}
+function soReset(){soDeck=[];soScore=[0,0];$$('.bin ul').forEach(u=>u.innerHTML='');soNext();soShow();}
+function soShow(){$('#soS').textContent=`正解 ${soScore[0]} / ${soScore[1]}`;}
+$$('.bin').forEach(b=>b.onclick=()=>{if(!soItem||soDone)return;soDone=true;const k=b.dataset.k,ok=k===soItem[1];soScore[1]++;if(ok)soScore[0]++;
+  const right=$(`.bin.${soItem[1]}`);right.classList.remove('hit');void right.offsetWidth;right.classList.add('hit');
+  const li=document.createElement('li');li.textContent=soItem[0];right.querySelector('ul').appendChild(li);
+  while(right.querySelectorAll('li').length>6)right.querySelector('li').remove();
+  $('#soF').className='fb '+(ok?'ok':'ng');$('#soF').textContent=(ok?'○ 正解！ ':`✗ 答えは ${CIA[soItem[1]]}。 `)+soItem[2];soShow();});
+demos.SO=()=>{if(!soItem){soNext();soShow();}};
+$('#soNext').onclick=soNext;$('#soReset').onclick=soReset;
+
+/* ---------- 練習問題 ---------- */
+const QT=[['cia','3要素'],['url','ドメイン名'],['tf','○か×か']];
+const qOn=new Set(QT.map(x=>x[0]));
+const TF=[
+ ['鍵マーク（https）がついたサイトなら、本物のサイトだといえる。','×','偽サイトも https にできる。鍵マークは通信の暗号化を示すだけ。'],
+ ['フィッシングサイトは、本物とそっくりの見た目に作られていることが多い。','○','見た目では見分けにくいので、ドメイン名を確かめる。'],
+ ['二要素認証を設定すると、パスワードが漏れても不正にログインされにくい。','○','もう1つの要素（スマホなど）がないと入れない。'],
+ ['「パスワード」と「秘密の質問」の組み合わせは二要素認証である。','×','どちらも「知っているもの」。種類のちがう2つが必要。'],
+ ['可用性とは、許可された人だけが情報を使えることである。','×','それは機密性。可用性は「いつでも使える」こと。'],
+ ['完全性とは、情報が正しく、書きかえられていないことである。','○','改ざんや誤りがない状態を保つこと。'],
+ ['メッセージのリンクより、公式アプリやブックマークから開くほうが安全である。','○','偽のリンクを踏むおそれがなくなる。'],
+ ['推測されにくいパスワードにしておけば、偽サイトに入力しても被害は出ない。','×','入力したパスワードはそのまま盗まれる。'],
+ ['バックアップをとることは、主に可用性を高める対策である。','○','壊れても復旧して使い続けられる。'],
+ ['電子署名を付けると、文書の内容が暗号化されて読まれなくなる。','×','電子署名は改ざんの検出が目的。内容は暗号化されない。'],
+ ['電子署名は、主に完全性を守るための技術である。','○','書きかえられると検証に失敗するので、改ざんに気づける。'],
+ ['フリーWi-Fiを使わなければ、フィッシングの被害は防げる。','×','フィッシングは通信の種類に関係なく、メッセージやリンクでだます。'],
+ ['URLのドメイン名は、ホスト名の右端から読んで判断する。','○','右（.jp や .com）から大きい範囲を表す。']];
+QT.forEach(([k,lab])=>{const b=document.createElement('button');b.className='btn on';b.textContent=lab;b.onclick=()=>{
+  if(qOn.has(k)){if(qOn.size>1)qOn.delete(k);}else qOn.add(k);b.classList.toggle('on',qOn.has(k));newQ();};$('#qtypes').appendChild(b);});
+function newQ(){
+  const t=pick([...qOn]);let q,a,e;
+  if(t==='cia'){const x=pick(SORT);q=`「${x[0]}」<br><span style="font-size:34px;color:var(--sub)">機密性・完全性・可用性のどれ？</span>`;a=CIA[x[1]];e=x[2];}
+  else if(t==='url'){const x=pick(URLS);const d=regDomain(splitUrl(x[0]).h);q=`<span class="mono" style="font-size:40px">${esc(x[0])}</span><br><span style="font-size:34px;color:var(--sub)">ドメイン名は？　公式（${OFFICIAL}）のサイト？</span>`;
+    a=`${d}　${d===OFFICIAL?'→ 公式 ✓':'→ 公式ではない ✗'}`;e=x[1]||'右から読んで、ドメイン名を取り出す。';}
+  else{const x=pick(TF);q=x[0]+'<br><span style="font-size:34px;color:var(--sub)">○か×か？</span>';a=x[1];e=x[2];}
+  $('#qq').innerHTML=q;$('#qa').textContent=a;$('#qe').textContent=e;
+  $('#qa').classList.remove('shown');$('#qe').classList.remove('shown');
+}
+demos.QZ=()=>{if(!$('#qq').innerHTML)newQ();};
+$('#qnext').onclick=newQ;
+$('#qshow').onclick=()=>{$('#qa').classList.add('shown');$('#qe').classList.add('shown');};
+
+/* ---------- 起動 ---------- */
+const start=Math.min(Math.max(parseInt(location.hash.slice(1))||1,1),slides.length)-1;
+slides[0].classList.add('active');go(start,false);
+</script>
+</body>
+</html>
