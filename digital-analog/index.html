@@ -175,7 +175,7 @@ table.hx td.h.af{color:var(--red)}
 
 <!-- 1 タイトル -->
 <section class="slide title" data-title="タイトル">
-  <div class="kicker">情報Ⅰ　第3章　情報のデジタル化</div>
+  <div class="kicker">鹿児島玉龍高校　情報Ⅰ　第3章　情報のデジタル化</div>
   <h1>デジタルとアナログ</h1>
   <div class="subt">2進数・16進数</div>
   <svg id="tdeco" width="1100" height="190" viewBox="0 0 1100 190"></svg>
@@ -238,7 +238,7 @@ table.hx td.h.af{color:var(--red)}
       <div class="col box d" style="padding:10px 22px;font-size:30px">デジタルの値：<b class="dig mono" id="vD" style="font-size:40px"></b><br><span style="font-size:24px;color:var(--sub)" id="vDn"></span></div>
     </div>
   </div>
-  <div class="src">グラフの上でマウスを動かすと、その時刻の値が出ます（ある日の気温のイメージ）</div>
+  <div class="src">グラフの上でマウスを動かすと、その時刻の値が出ます（鹿児島市の夏のある日の気温のイメージ）</div>
 </section>
 
 <!-- 5 時計 -->
@@ -292,7 +292,7 @@ table.hx td.h.af{color:var(--red)}
       <div class="col box d frag"><h3 class="dig">統合的な扱い</h3>数値・文字・音・画像・動画を、すべて「0」と「1」で表し、1台のコンピュータでまとめて扱える。</div>
       <div class="col box d frag"><h3 class="dig">複製性</h3>劣化せずに、短時間で大量にコピーできる。<span style="font-size:24px;color:var(--sub)">（教科書 第1章 p.6）</span></div>
     </div>
-    <div class="box a frag" style="margin-top:22px"><b class="ana">アナログのよさ</b>：針の時計で「あと何分くらい」とつかめるように、大まかな量を<b>直感的</b>にとらえやすい。</div>
+    <div class="box a frag" style="margin-top:22px"><b class="ana">アナログのよさ</b>：針の時計で「桜島フェリーの出航まで、あと何分くらい」とつかめるように、大まかな量を<b>直感的</b>にとらえやすい。</div>
   </div>
 </section>
 
@@ -328,7 +328,7 @@ table.hx td.h.af{color:var(--red)}
       <div class="arrow">▶</div>
       <div class="node"><span class="ic">🔊👂</span><b>スピーカー</b><svg width="190" height="60" viewBox="0 0 190 60"><path id="wv2" fill="none" stroke-width="5"/></svg><span class="small">電気信号 → 音</span></div>
     </div>
-    <p class="frag" style="margin-top:28px;font-size:33px">スマートフォンで通話するとき、声は<b>マイク</b>でアナログの電気信号になり、<b class="k">AD変換</b>で「0」と「1」になって相手に届く。相手のスマートフォンでは<b class="k">DA変換</b>で音の信号に戻され、<b>スピーカー</b>から声が出る。</p>
+    <p class="frag" style="margin-top:28px;font-size:33px">鹿児島市の玉龍生が、指宿のおばあちゃんとスマートフォンで通話するとき、声は<b>マイク</b>でアナログの電気信号になり、<b class="k">AD変換</b>で「0」と「1」になって相手に届く。相手のスマートフォンでは<b class="k">DA変換</b>で音の信号に戻され、<b>スピーカー</b>から声が出る。</p>
   </div>
   <div class="src">文部科学省『高等学校情報科「情報Ⅰ」教員研修用教材』第3章 学習12 ほか</div>
 </section>
@@ -408,7 +408,7 @@ table.hx td.h.af{color:var(--red)}
         <p style="margin:0 0 10px">2進数1桁ぶんの情報量を1<span class="blank">ビット</span>（bit）という。情報量の<b>最小</b>単位。</p>
         <p style="margin:0 0 16px"><b class="k">8</b>ビットをまとめて1<span class="blank">バイト</span>（B）という。</p>
         <div class="box frag" style="font-size:30px;padding:14px 22px">
-          <b>問</b>　40人のクラス全員に、ちがう出席番号を2進数でつけたい。最低何ビット必要？<br>
+          <b>問</b>　玉龍高校の40人のクラス全員に、ちがう出席番号を2進数でつけたい。最低何ビット必要？<br>
           <span class="frag" style="display:inline-block;color:var(--red);font-weight:bold">5ビット＝32通り（足りない）→ 6ビット＝64通り</span>
         </div>
       </div>
@@ -764,11 +764,13 @@ $('#cardsReset').onclick=()=>$$('#cards .card').forEach(c=>c.classList.remove('o
     const tk=$('#lampTask');
     if(target===null)tk.textContent='';
     else if(v===target){tk.innerHTML=`<span style="color:var(--ok)">せいかい！ ${target} ＝ ${grp4(target.toString(2),true)}</span>`;}
-    else tk.textContent=`お題：10進数の ${target} を、ランプでつくろう`;
+    else tk.textContent=theme?`お題：${theme}を、ランプでつくろう`:`お題：10進数の ${target} を、ランプでつくろう`;
   }
   $('#lClear').onclick=()=>{bits.fill(0);draw();};
   $('#lRand').onclick=()=>{for(let i=0;i<8;i++)bits[i]=Math.random()<.5?1:0;draw();};
-  $('#lTask').onclick=()=>{target=1+Math.floor(Math.random()*254);bits.fill(0);draw();};
+  const KG=[[99,'鹿児島市の市外局番 099 の「99」'],[117,'桜島（北岳）の標高 1117m の下3けた「117」'],[43,'鹿児島県の市町村の数「43」']];
+  let theme='';
+  $('#lTask').onclick=()=>{if(Math.random()<.4){const k=KG[Math.floor(Math.random()*KG.length)];target=k[0];theme=k[1];}else{target=1+Math.floor(Math.random()*254);theme='';}bits.fill(0);draw();};
   $('#lHexT').onclick=e=>{showHex=!showHex;e.currentTarget.classList.toggle('on',showHex);draw();};
   draw();demos.L=draw;
 })();
