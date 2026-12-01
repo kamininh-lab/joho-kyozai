@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>プレテスト解説 ― デジタル化・暗号・インタフェース（提示用）</title>
+<style>
+:root{
+  --frame:#2b2f38; --bg:#fbfaf6; --card:#ffffff; --ink:#1d2433; --sub:#5d6678; --line:#d3d8e1;
+  --navy:#1f3a68; --accent:#e8892b; --hl:#fff1a8;
+  --blue:#1d6fd6; --blue-soft:#dbe9fb; --green:#13915a; --green-soft:#d5f2e3; --red:#d42b2b; --red-soft:#fbdada;
+  --purple:#7b3fc4; --purple-soft:#ece0fb; --ok:#13915a; --ok-soft:#d5f2e3; --dark:#2b2f38; --darkink:#ffd86b;
+}
+:root[data-theme=dark]{
+  --frame:#000; --bg:#151a23; --card:#1f2633; --ink:#eef1f6; --sub:#a9b2c2; --line:#3a4354;
+  --navy:#a9c8ff; --accent:#ffad5c; --hl:#5a4f12;
+  --blue:#62a8ff; --blue-soft:#172b46; --green:#4cd391; --green-soft:#12362a; --red:#ff6d6d; --red-soft:#4a1d1d;
+  --purple:#c39bff; --purple-soft:#2e2147; --ok:#4cd391; --ok-soft:#12362a; --dark:#0b0e13; --darkink:#ffd86b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--frame);overflow:hidden}
+body{font-family:"BIZ UDPGothic","BIZ UDPゴシック","Meiryo","Yu Gothic",sans-serif;color:var(--ink)}
+.mono{font-family:"BIZ UDGothic","BIZ UDゴシック","Consolas",monospace}
+button{font:inherit;cursor:pointer}
+#deck{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;background:var(--bg);overflow:hidden}
+#prog{position:absolute;left:0;bottom:0;height:6px;background:var(--accent);transition:width .3s}
+.slide{position:absolute;inset:0;padding:38px 72px 44px;display:none;flex-direction:column}
+.slide.active{display:flex}
+.sh{display:flex;align-items:center;gap:20px;border-bottom:4px solid var(--navy);padding-bottom:10px;margin-bottom:18px;flex:none}
+.sh .tag{background:var(--navy);color:var(--bg);font-size:25px;padding:5px 14px;border-radius:8px;white-space:nowrap}
+.sh h2{margin:0;font-size:44px;color:var(--navy);line-height:1.2}
+.lv{margin-left:auto;font-size:22px;font-weight:bold;padding:4px 14px;border-radius:30px;white-space:nowrap;border:3px solid}
+.lv.k{color:var(--blue);border-color:var(--blue)} .lv.f{color:var(--purple);border-color:var(--purple)}
+.src{position:absolute;left:72px;bottom:12px;font-size:19px;color:var(--sub)}
+.body{flex:1;min-height:0;font-size:30px;line-height:1.5;position:relative}
+.lead{font-size:27px;margin:0 0 10px}
+b.k{color:var(--red)}
+.frag{opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s}
+.frag.shown{opacity:1;transform:none}
+.frag.mark{display:none}
+.blank{display:inline-block;min-width:2.4em;padding:0 .25em;margin:0 .1em;border-bottom:4px solid var(--ink);text-align:center;
+  color:transparent;cursor:pointer;line-height:1.25;transition:color .3s,background .3s;border-radius:4px 4px 0 0}
+.blank:hover{background:var(--hl)}
+.blank.shown{color:var(--red);font-weight:bold}
+.row{display:flex;gap:24px}
+.col{flex:1;min-width:0}
+.box{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:14px 24px}
+.box.y{border-color:var(--accent);background:var(--hl)} .box.r{border-color:var(--red)} .box.g{border-color:var(--green)} .box.b{border-color:var(--blue)} .box.p{border-color:var(--purple)}
+.box h3{margin:0 0 6px;font-size:31px}
+.btn{background:var(--card);color:var(--ink);border:3px solid var(--navy);border-radius:12px;padding:5px 18px;font-size:25px}
+.btn:hover{background:var(--navy);color:var(--bg)}
+.btn.on{background:var(--navy);color:var(--bg)}
+.btn.go{border-color:var(--accent);background:var(--accent);color:#fff}
+.ctrl{display:flex;align-items:center;gap:14px;font-size:26px;flex-wrap:wrap}
+input[type=range]{width:300px;accent-color:var(--navy);height:30px}
+input.txt{font-size:28px;padding:3px 12px;border:3px solid var(--navy);border-radius:10px;background:var(--card);color:var(--ink);font-family:"BIZ UDGothic","Consolas",monospace}
+ul.pts{margin:0;padding-left:1.1em} ul.pts li{margin:.15em 0}
+.small{font-size:22px;color:var(--sub)}
+.ans{display:inline-block;background:var(--red);color:#fff;border-radius:12px;padding:0 16px;font-weight:bold}
+.bx{display:inline-block;border:3px solid var(--ink);padding:0 12px;margin:0 4px;font-weight:bold;line-height:1.2}
+.okm{color:var(--ok);font-weight:bold} .ngm{color:var(--red);font-weight:bold}
+table.tb{border-collapse:collapse;font-size:27px;width:100%}
+table.tb td,table.tb th{border:2px solid var(--line);padding:5px 12px;text-align:center}
+table.tb th{background:var(--navy);color:var(--bg);font-weight:normal}
+#ppTab td,#ppTab th{padding:2px 10px}
+table.tb td.l{text-align:left}
+svg text{font-family:"BIZ UDPGothic","Meiryo",sans-serif}
+/* ---- 標本化 ---- */
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.tri .box{padding:8px 14px;text-align:center}
+.tri h3{font-size:29px;margin:0}
+.tri .cap{font-size:22px;color:var(--sub);line-height:1.35;margin-top:4px}
+.stm{font-size:27px;margin:6px 0}
+.stm .mk{display:inline-block;width:46px;text-align:center;font-weight:bold}
+/* ---- 量子化 ---- */
+#qg .cv{fill:none;stroke:var(--ink);stroke-width:4}
+#qg .gl{stroke:var(--line);stroke-width:2}
+#qg .gd{stroke:var(--line);stroke-width:2;stroke-dasharray:6 6}
+.qtab td{font-family:"BIZ UDGothic","Consolas",monospace}
+.code{font-family:"BIZ UDGothic","Consolas",monospace;font-size:40px;font-weight:bold;letter-spacing:.04em;text-align:center;color:var(--blue);min-height:60px}
+/* ---- シーザー ---- */
+.abc{display:flex;gap:2px;justify-content:center}
+.abc span{width:46px;height:50px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:bold;border-radius:6px;border:2px solid var(--line);background:var(--card);font-family:"BIZ UDGothic","Consolas",monospace}
+.abc.ci span{background:var(--dark);color:var(--darkink);border-color:var(--dark)}
+.abc span.use{background:var(--hl);border-color:var(--accent);color:var(--ink)}
+.abc.ci span.use{background:var(--accent);color:#fff}
+.big{font-size:56px;font-weight:bold;text-align:center;font-family:"BIZ UDGothic","Consolas",monospace;letter-spacing:.06em}
+.pipe{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap}
+.pipe .st{font-family:"BIZ UDGothic","Consolas",monospace;font-size:30px;font-weight:bold;background:var(--card);border:3px solid var(--line);border-radius:12px;padding:6px 10px;text-align:center;min-width:120px}
+.pipe .st small{display:block;font-size:17px;font-weight:normal;color:var(--sub);font-family:"BIZ UDPGothic","Meiryo",sans-serif}
+.pipe .op{display:flex;flex-direction:column;align-items:center;font-size:20px;color:var(--sub)}
+.pipe .op button{font-size:26px;font-weight:bold;border:3px solid var(--purple);border-radius:10px;background:var(--purple-soft);color:var(--purple);padding:2px 10px;min-width:96px}
+.pipe .op button.fix{border-color:var(--line);background:var(--card);color:var(--ink);cursor:default}
+.pipe .op .ar{font-size:26px;color:var(--accent);line-height:1}
+.pipe .st.okb{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.pipe .st.ngb{border-color:var(--red);background:var(--red-soft);color:var(--red)}
+#wheelP{transition:transform 1.6s ease-in-out}
+/* ---- カード ---- */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:10px 20px;cursor:pointer;min-height:160px;transition:border-color .3s,background .3s}
+.card .t{font-size:26px;font-weight:bold;line-height:1.4}
+.card .a{font-size:23px;margin-top:6px;visibility:hidden;line-height:1.45}
+.card .a b{font-size:27px}
+.card.open .a{visibility:visible}
+.card.open.no{border-color:var(--red)} .card.open.no .a b{color:var(--red)}
+.card.open.yes{border-color:var(--ok);background:var(--ok-soft)} .card.open.yes .a b{color:var(--ok)}
+/* ---- UI ---- */
+.ui3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.ui3 .box{padding:8px 18px;font-size:23px;line-height:1.45}
+.ui3 .ic{font-size:50px;text-align:center;line-height:1.2}
+.ui3 h3{font-size:30px;text-align:center;margin:0}
+.bars{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;align-items:center;font-size:24px}
+.bar{height:30px;border-radius:8px;transition:width .8s;width:0}
+.mock{width:560px;height:400px;border:4px solid var(--ink);border-radius:16px;background:var(--card);padding:20px 26px;position:relative;cursor:pointer;flex:none}
+.mock.act{box-shadow:0 0 0 6px var(--accent)}
+.mock .mt{font-size:28px;font-weight:bold;margin-bottom:14px}
+.mock .apps{display:flex;gap:20px}
+.mock .app{width:136px;height:126px;border:2px solid var(--sub);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;background:var(--bg)}
+.mock .app .i{font-size:46px;line-height:1.1}
+.mock .inp{margin-top:20px;height:92px;border:2px solid var(--sub);border-radius:10px;padding:8px 14px;font-size:28px;font-family:"BIZ UDGothic","Consolas",monospace;background:var(--bg)}
+.mock .inp .ph{color:var(--sub)}
+.mock .foc{border:7px solid var(--ink)}
+.mock .launch{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:26px;font-weight:bold;color:var(--ok)}
+.mockhint{font-size:21px;color:var(--sub);text-align:center;margin-top:6px}
+/* ---- 練習問題 ---- */
+.qtypes{display:flex;gap:10px;flex-wrap:wrap}
+.qtypes .btn{font-size:23px;padding:4px 14px}
+.qbig{font-weight:bold;text-align:center;margin:36px 0 10px;line-height:1.35;font-size:42px}
+.qans{font-size:50px;text-align:center;color:var(--red);font-weight:bold;min-height:76px;margin-top:22px}
+.qexp{font-size:27px;text-align:center;color:var(--sub);min-height:44px}
+/* ---- まとめ ---- */
+.sum p{margin:0 0 14px;font-size:30px}
+table.at{border-collapse:collapse;font-size:30px;margin:6px 0 0}
+table.at td{border:2px solid var(--line);padding:6px 14px;text-align:center;min-width:90px}
+table.at td:nth-child(odd){background:var(--navy);color:var(--bg);font-weight:bold;min-width:60px}
+/* ---- タイトル ---- */
+.title{justify-content:center;align-items:center;text-align:center}
+.title .kicker{font-size:30px;color:var(--sub);letter-spacing:.06em}
+.title h1{font-size:96px;margin:14px 0 4px;color:var(--navy);letter-spacing:.04em}
+.title .subt{font-size:42px;color:var(--accent);font-weight:bold}
+.title .tfoot{position:absolute;bottom:40px;left:0;right:0;font-size:24px;color:var(--sub)}
+.tdeco{display:flex;gap:30px;margin-top:46px}
+.tdeco span{font-size:36px;font-weight:bold;padding:10px 26px;border-radius:16px;border:4px solid;opacity:0;animation:pop .6s forwards}
+.tdeco span:nth-child(1){border-color:var(--blue);color:var(--blue);background:var(--blue-soft);animation-delay:.3s}
+.tdeco span:nth-child(2){border-color:var(--purple);color:var(--purple);background:var(--purple-soft);animation-delay:.7s}
+.tdeco span:nth-child(3){border-color:var(--green);color:var(--green);background:var(--green-soft);animation-delay:1.1s}
+@keyframes pop{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+/* ---- 操作 ---- */
+#ui{position:fixed;right:12px;bottom:12px;display:flex;gap:6px;align-items:center;opacity:.35;background:#222a;padding:4px 6px;border-radius:10px;transition:opacity .2s;z-index:10}
+#ui:hover{opacity:1}
+#ui button{background:#ffffffee;border:1px solid #888;border-radius:8px;padding:6px 12px;font-size:15px;color:#222}
+#pno{color:#fff;font-size:15px;padding:0 6px;font-family:Consolas,monospace}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:20}
+.ov.show{display:flex}
+.ovp{background:#fff;color:#222;border-radius:14px;padding:24px 32px;max-height:88vh;overflow:auto;min-width:420px;font-size:18px}
+.ovp h3{margin:0 0 12px}
+.ovp ol{margin:0;padding-left:2em;columns:2;column-gap:40px}
+.ovp li{margin:4px 0;cursor:pointer}
+.ovp li:hover{color:#1d6fd6;text-decoration:underline}
+.ovp table td{padding:3px 14px 3px 0}
+.ovp kbd{background:#eee;border:1px solid #bbb;border-radius:4px;padding:0 6px;font-family:Consolas,monospace}
+#black{position:fixed;inset:0;background:#000;display:none;z-index:30}
+#black.show{display:block}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- 1 タイトル -->
+<section class="slide title" data-title="タイトル">
+  <div class="kicker">鹿児島玉龍高校　情報Ⅰ ／ 共通テスト対策　プレテスト 第1問 問2〜問4</div>
+  <h1>デジタル化・暗号・UI</h1>
+  <div class="subt">標本化と量子化 ／ シーザー暗号 ／ ユーザインタフェース</div>
+  <div class="tdeco"><span>〰 標本化・量子化</span><span>🔐 シーザー暗号</span><span>🖱 インタフェース</span></div>
+  <div class="tfoot">→ / スペース：進む　← ：戻る　F：全画面　M：目次　B：画面を黒く　D：明暗　? ：操作一覧</div>
+</section>
+
+<!-- 2 問2a 標本化 -->
+<section class="slide" data-title="問2 a 標本化（オ）">
+  <div class="sh"><span class="tag">問2 a</span><h2>標本化 ― 「何ごとに」区切って測る？</h2><span class="lv k">共テ</span></div>
+  <div class="body">
+    <div class="tri">
+      <div class="box b frag"><h3>🔊 音</h3><svg id="sgA" viewBox="0 0 440 230" width="100%"></svg><div class="cap">一定の<b>時間</b>ごとに<br>振れの値を測る</div></div>
+      <div class="box g frag"><h3>🖼 画像</h3><svg id="sgI" viewBox="0 0 440 230" width="100%"></svg><div class="cap">縦横に一定の<b>距離</b>ごとに<br>光の明るさ（色）を測る</div></div>
+      <div class="box p frag"><h3>🎬 動画</h3><svg id="sgV" viewBox="0 0 440 230" width="100%"></svg><div class="cap">画像（コマ）を一定の<b>時間</b>ごとに<br>並べる（1秒に30コマなど）</div></div>
+    </div>
+    <div style="margin-top:14px">
+      <div class="stm frag"><span class="mk okm">○</span>あ　画像：縦横に一定の距離をおいた各点で、光の明るさを測る</div>
+      <div class="stm frag"><span class="mk ngm">×</span>い　動画：画像の標本化を一定の<b class="k">距離</b>をおいた各位置で行う → 正しくは一定の<b class="k">時間</b>をおいた各時点</div>
+      <div class="stm frag"><span class="mk okm">○</span>う　音：振れの値を一定の時間をおいた各時点で測る</div>
+      <div class="stm frag" style="font-size:34px;font-weight:bold;text-align:right">答え　<span class="bx">オ</span> ＝ <span class="ans">⑤ あ・う</span></div>
+    </div>
+  </div>
+  <div class="src">プレテスト 第1問 問2 a をもとに作成（問題文は要約）。画像は桜島をイメージしたドット絵です。</div>
+</section>
+
+<!-- 3 問2b 量子化・符号化 -->
+<section class="slide" data-title="問2 b 量子化・符号化（カ・キ）" data-demo="QG">
+  <div class="sh"><span class="tag">問2 b</span><h2>量子化・符号化 ― 図1と図2を実際にやってみる</h2><span class="lv k">共テ</span></div>
+  <div class="body row" style="gap:22px">
+    <div style="flex:none;width:820px">
+      <div class="ctrl" style="margin-bottom:4px"><button class="btn on" id="qgM2">図1（2ビット・0〜3）</button><button class="btn" id="qgM3">図2（3ビット・0〜7）</button></div>
+      <svg id="qg" viewBox="0 0 820 590" width="820" height="590"></svg>
+    </div>
+    <div class="col">
+      <table class="tb qtab" style="font-size:26px"><tr><th>時刻</th><th>測定値</th><th>量子化</th><th>符号化</th></tr><tbody id="qgT"></tbody></table>
+      <div class="code" id="qgC" style="margin-top:12px"></div>
+      <ol style="font-size:23px;line-height:1.45;margin:6px 0 0;padding-left:1.4em">
+        <li class="frag">標本化：時刻 0〜4 の電圧を読む</li>
+        <li class="frag">段階値（整数）の線と、丸めの境目（.5）</li>
+        <li class="frag">量子化：いちばん近い段階値に丸める</li>
+        <li class="frag">符号化：段階値を2進法で表す</li>
+      </ol>
+      <div class="frag box y" style="margin-top:8px;font-size:25px;padding:6px 16px">答え <span class="bx">カ</span> <span class="ans">③</span>　<span class="bx">キ</span> <span class="ans">②</span><br><span class="small" style="color:var(--ink)">時刻1：図1では 1.3→<b>1</b>、図2では 2.6→<b>3</b>。段階が細かいと、元の波に近くなる。</span></div>
+    </div>
+  </div>
+  <div class="src">ボタンで図1・図2を切りかえ。グラフは問題の図をもとに描き直したものです。</div>
+</section>
+
+<!-- 4 量子化エクスプローラー -->
+<section class="slide" data-title="量子化エクスプローラー" data-demo="QX">
+  <div class="sh"><span class="tag">問2 体験</span><h2>細かくすると、どうなる？</h2><span class="lv k">共テ</span></div>
+  <div class="body row" style="gap:22px">
+    <svg id="qx" viewBox="0 0 920 600" width="920" height="600" style="flex:none"></svg>
+    <div class="col" style="font-size:26px">
+      <div>量子化ビット数：<b id="qxBv"></b></div>
+      <input type="range" id="qxB" min="1" max="5" value="2">
+      <div style="margin-top:10px">標本化の回数：<b id="qxNv"></b></div>
+      <input type="range" id="qxN" min="2" max="40" value="4">
+      <div class="ctrl" style="margin-top:10px;font-size:23px"><label><input type="checkbox" id="qxO" checked> 元の波</label><label><input type="checkbox" id="qxS" checked> 階段（再生される音）</label></div>
+      <div class="box b" style="margin-top:16px;font-size:25px;line-height:1.6">
+        段階の数：<b id="qxL"></b><br>
+        データ量：<b id="qxD"></b><br>
+        <span class="small" id="qxE"></span>
+      </div>
+      <div class="box y" style="margin-top:14px;font-size:24px">ビット数・回数を増やすほど元の波に近づくが、<b>データ量も増える</b>。</div>
+    </div>
+  </div>
+  <div class="src">データ量 ＝ 標本化の回数 × 量子化ビット数（この区間の分）</div>
+</section>
+
+<!-- 5 シーザー暗号 -->
+<section class="slide" data-title="問3 シーザー暗号と e・d" data-demo="CZ">
+  <div class="sh"><span class="tag">問3</span><h2>シーザー暗号 ― e<sub>n</sub> は n ずらす、d<sub>n</sub> は n 戻す</h2><span class="lv k">共テ</span></div>
+  <div class="body">
+    <div class="ctrl" style="justify-content:center;margin-bottom:12px">
+      <button class="btn on" id="czE">e（暗号化）</button><button class="btn" id="czD">d（復号）</button>
+      <span style="margin-left:20px">ずらす数 n＝<b id="czNv" class="mono" style="font-size:34px"></b></span><input type="range" id="czN" min="0" max="60" value="3">
+      <span style="margin-left:10px">文字列：</span><input class="txt" id="czIn" value="KAGOSHIMA" style="width:280px">
+    </div>
+    <div class="abc" id="czTop"></div>
+    <div style="text-align:center;font-size:26px;color:var(--sub);height:34px" id="czArr"></div>
+    <div class="abc ci" id="czBot"></div>
+    <div class="big" style="margin-top:20px"><span id="czExpr" style="font-size:38px;color:var(--sub)"></span><br><span id="czOut"></span></div>
+    <div class="row" style="margin-top:14px;font-size:25px">
+      <div class="col box frag">e<sub>3</sub>(ABC)＝DEF、d<sub>3</sub>(DEF)＝ABC<br>→ <b>d<sub>n</sub> は e<sub>n</sub> を元にもどす</b></div>
+      <div class="col box frag">e<sub>3</sub>(e<sub>3</sub>(ABC))＝e<sub>3</sub>(DEF)＝GHI<br>→ <b>2回やると、合わせて6ずらしたのと同じ</b></div>
+      <div class="col box frag">26 ずらすと1周して元どおり<br>→ <b>n は26で割った余りだけが効く</b></div>
+    </div>
+  </div>
+  <div class="src">スライダーで n を 0〜60 まで動かせます（26を超えても OK）。文字列は入力して変えられます。</div>
+</section>
+
+<!-- 6 問3a ク〜コ -->
+<section class="slide" data-title="問3 a ク〜コ" data-demo="PP">
+  <div class="sh"><span class="tag">問3 a</span><h2>林さん → 森さん：d と e、どちらを入れる？</h2><span class="lv k">共テ</span></div>
+  <div class="body">
+    <p class="lead">文字列3 ＝ <span class="bx">ク</span><sub>5</sub>(<span class="bx">ケ</span><sub>12</sub>(HELLO))、森さんは d<sub>14</sub>(<span class="bx">コ</span><sub>7</sub>(文字列3)) で HELLO を得る。紫のボタンを押して d・e を切りかえよう。</p>
+    <div class="pipe" id="pp"></div>
+    <div class="code" id="ppSum" style="margin-top:14px;font-size:36px"></div>
+    <div class="row" style="margin-top:6px">
+      <div class="col box frag" style="font-size:25px">
+        <b>考え方</b>：e は ＋、d は −。合計が <b>26の倍数（0）</b>なら元にもどる。<br>
+        ±12 ±5 ±7 − 14 ＝ 0 → ±12 ±5 ±7 ＝ <b>＋14</b> となる組み合わせを探す。
+      </div>
+      <div class="col frag">
+        <table class="tb" style="font-size:20px;line-height:1.15" id="ppTab"></table>
+      </div>
+    </div>
+    <div class="frag" style="font-size:34px;font-weight:bold;text-align:right;margin-top:6px">答え　<span class="bx">ク</span> <span class="ans">d</span>　<span class="bx">ケ</span> <span class="ans">e</span>　<span class="bx">コ</span> <span class="ans">e</span></div>
+  </div>
+  <div class="src">プレテスト 第1問 問3 a をもとに作成（問題文は要約）</div>
+</section>
+
+<!-- 7 問3b サ -->
+<section class="slide" data-title="問3 b サ">
+  <div class="sh"><span class="tag">問3 b</span><h2>林さんと森さんの通信について（クリックで開く）</h2><span class="lv k">共テ</span></div>
+  <div class="body">
+    <div class="cards" id="cards">
+      <div class="card no"><div class="t">⓪ 森さんに知らせるのは「暗号化・復号それぞれの回数」だけでよい</div><div class="a"><b>✗</b> 回数だけでは戻せない。何文字ずらしたか（向きと数）を知らないと復号できない。</div></div>
+      <div class="card no"><div class="t">① ずらす数は公開鍵にあたり、森さん以外に教えてもよい</div><div class="a"><b>✗</b> ずらす数は2人だけの秘密＝<b style="font-size:23px">共通鍵</b>にあたる。第三者に知られると読まれてしまう。</div></div>
+      <div class="card yes"><div class="t">② 何回もの暗号化と同じ結果を、1回の暗号化で得られるずらす数がある</div><div class="a"><b>○ 正解</b> d<sub>5</sub>(e<sub>12</sub>(…)) は合わせて ＋7。つまり e<sub>7</sub> を1回したのと同じ。何回重ねても、シーザー暗号1回分の強さしかない。</div></div>
+      <div class="card no"><div class="t">③ HELLO 以外の文字列だと、森さんは正しく戻せない</div><div class="a"><b>✗</b> ずらす量は文字に関係なく同じ。どんな文字列でも同じ手順で元にもどせる。</div></div>
+    </div>
+    <div class="ctrl" style="margin-top:12px"><button class="btn" id="cardsAll">ぜんぶ開く</button><button class="btn" id="cardsReset">閉じる</button>
+      <span class="frag" style="margin-left:auto;font-size:38px;font-weight:bold">答え　<span class="bx">サ</span> ＝ <span class="ans">②</span></span></div>
+  </div>
+  <div class="src">選択肢は要約しています。</div>
+</section>
+
+<!-- 8 問3c シ -->
+<section class="slide" data-title="問3 c シ（26で割った余り）" data-demo="WH">
+  <div class="sh"><span class="tag">問3 c</span><h2>d<sub>14</sub> と <b class="k">ちがう</b>のはどれ？ ― 文字の時計で考える</h2><span class="lv k">共テ</span></div>
+  <div class="body row" style="gap:30px">
+    <svg id="wh" viewBox="0 0 600 600" width="600" height="600" style="flex:none"></svg>
+    <div class="col">
+      <p class="lead">A から何文字進む（もどる）か。ボタンで針を回してみよう。</p>
+      <div class="ctrl" id="whBtns"></div>
+      <div class="big" id="whOut" style="font-size:44px;margin:16px 0;min-height:70px"></div>
+      <div class="box frag" style="font-size:25px">1周＝26文字。<b>26で割った余り</b>が同じなら、同じずらし方。<br>d<sub>14</sub>：−14 → ＋12 と同じ（26−14）</div>
+      <table class="tb frag" style="margin-top:10px;font-size:25px">
+        <tr><th>選択肢</th><th>余りで考える</th><th>d<sub>14</sub>と</th></tr>
+        <tr><td>⓪ e<sub>12</sub></td><td>＋12</td><td>同じ</td></tr>
+        <tr><td>① e<sub>38</sub></td><td>38−26＝＋12</td><td>同じ</td></tr>
+        <tr style="background:var(--red-soft)"><td>② e<sub>63</sub></td><td>63−52＝＋11</td><td><b class="k">ちがう</b></td></tr>
+        <tr><td>③ d<sub>40</sub></td><td>−40＋52＝＋12</td><td>同じ</td></tr>
+      </table>
+      <div class="frag" style="font-size:34px;font-weight:bold;text-align:right;margin-top:6px">答え　<span class="bx">シ</span> ＝ <span class="ans">②</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 問4a ス -->
+<section class="slide" data-title="問4 a ユーザインタフェース（ス）">
+  <div class="sh"><span class="tag">問4 a</span><h2>CUI・GUI・NUI を2つの観点で比べる</h2><span class="lv k">共テ</span></div>
+  <div class="body">
+    <div class="ui3">
+      <div class="box b"><div class="ic">⌨</div><h3>CUI</h3>決められたコマンドを文字で入力<br><span class="small">例：情報教室のパソコンで <span class="mono">ipconfig</span> と打つ</span></div>
+      <div class="box g"><div class="ic">👆</div><h3>GUI</h3>画面のアイコンやボタンを、マウスやタッチで操作<br><span class="small">例：タブレットのアイコンをタップ</span></div>
+      <div class="box p"><div class="ic">🗣</div><h3>NUI</h3>声や身ぶりなど、人の自然な動作で操作<br><span class="small">例：スピーカーに「明日の鹿児島の天気は？」</span></div>
+    </div>
+    <div class="row" style="margin-top:14px;gap:30px">
+      <div class="col box frag" data-bars="acc">
+        <div style="font-size:24px"><b>操作精度</b>：意図したとおりに伝わる度合い</div>
+        <div class="bars"><span>CUI</span><div class="bar" style="background:var(--blue)" data-w="95"></div><span>GUI</span><div class="bar" style="background:var(--green)" data-w="70"></div><span>NUI</span><div class="bar" style="background:var(--purple)" data-w="40"></div></div>
+        <div class="small">声は聞きまちがい・あいまいさがある → NUI は低め</div>
+      </div>
+      <div class="col box frag" data-bars="cost">
+        <div style="font-size:24px"><b>学習コスト</b>：操作に必要な知識・技術の量</div>
+        <div class="bars"><span>CUI</span><div class="bar" style="background:var(--blue)" data-w="95"></div><span>GUI</span><div class="bar" style="background:var(--green)" data-w="55"></div><span>NUI</span><div class="bar" style="background:var(--purple)" data-w="20"></div></div>
+        <div class="small">コマンドを覚える CUI は高い。話しかけるだけの NUI は低い</div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px;font-size:25px">
+      <div class="col frag"><span class="mk ngm">×</span> ⓪ NUI は GUI より操作精度が高い　<span class="mk ngm">×</span> ① NUI は CUI より操作精度が高い<br><span class="mk ngm">×</span> ② GUI は CUI より学習コストが高い　<span class="mk okm">○</span> <b>③ CUI は NUI より学習コストが高い</b></div>
+      <div class="frag" style="font-size:34px;font-weight:bold;align-self:center">答え <span class="bx">ス</span> ＝ <span class="ans">③</span></div>
+    </div>
+  </div>
+  <div class="src">棒の長さは一般的な傾向をイメージで示したもので、測った値ではありません。</div>
+</section>
+
+<!-- 10 問4b セ -->
+<section class="slide" data-title="問4 b 最善の案（セ）" data-demo="MK">
+  <div class="sh"><span class="tag">問4 b</span><h2>マウス派もキーボード派も使いやすい画面は？</h2><span class="lv k">共テ</span></div>
+  <div class="body row" style="gap:28px">
+    <div style="flex:none">
+      <div class="ctrl" id="mkOpts" style="margin-bottom:10px"></div>
+      <div class="mock" id="mock"></div>
+      <div class="mockhint" id="mkHint">画面をクリックすると、キーボードで操作できます（←→↑↓ で太線を移動、文字を入力、Enter で起動、Esc で終了）</div>
+    </div>
+    <div class="col">
+      <div class="box" style="font-size:24px;padding:8px 18px">
+        <b>状況</b>：元は「アプリ名を文字で入力」する CUI（図4）。ボタンをクリックする GUI（図5）に変えたら、大半は好評だが、<b>文字入力が好きな生徒</b>は前の方が使いやすいと感じた。<br>→ 方向キーで操作の対象（<b>太線</b>）を切りかえる機能を追加。最初の画面はどれが最善？
+      </div>
+      <div class="box" id="mkExp" style="margin-top:12px;font-size:25px;min-height:250px"></div>
+      <div class="frag" style="font-size:34px;font-weight:bold;text-align:right;margin-top:10px">答え　<span class="bx">セ</span> ＝ <span class="ans">③</span></div>
+    </div>
+  </div>
+  <div class="src">選択肢の画面を再現したシミュレーターです。アイコンは描き直しています。</div>
+</section>
+
+<!-- 11 練習問題 -->
+<section class="slide" data-title="練習問題" data-demo="QZ">
+  <div class="sh"><span class="tag">練習</span><h2>練習問題</h2><span class="lv k">共テ</span></div>
+  <div class="body">
+    <div class="qtypes" id="qtypes"></div>
+    <div class="qbig" id="qq"></div>
+    <div class="qans frag" id="qa"></div>
+    <div class="qexp frag" id="qe"></div>
+    <div class="ctrl" style="justify-content:center;margin-top:14px"><button class="btn" id="qshow">答えを見る</button><button class="btn go" id="qnext">次の問題（N）</button></div>
+  </div>
+  <div class="src">→ で答え・解説を表示。問題の種類はボタンで選べます。</div>
+</section>
+
+<!-- 12 まとめ -->
+<section class="slide" data-title="まとめ">
+  <div class="sh"><span class="tag">まとめ</span><h2>まとめ</h2></div>
+  <div class="body sum">
+    <p>アナログをデジタルにするには、<span class="blank">標本化</span>（一定の間隔で測る）→ <span class="blank">量子化</span>（段階値に丸める）→ <span class="blank">符号化</span>（2進法で表す）の順に行う。音と動画は一定の <span class="blank">時間</span> ごと、画像は一定の <span class="blank">距離</span> ごとに区切る。</p>
+    <p>シーザー暗号は何回重ねても、ずらす数の合計を <span class="blank">26</span> で割った余りだけずらす1回の暗号と同じ。ずらす数は2人だけの秘密で、<span class="blank">共通鍵</span> にあたる。</p>
+    <p>CUI は操作精度が高いが <span class="blank">学習コスト</span> も高い。NUI は手軽だが、意図が正しく伝わらないことがある。</p>
+    <table class="at">
+      <tr><td>オ</td><td><span class="blank">⑤</span></td><td>カ</td><td><span class="blank">③</span></td><td>キ</td><td><span class="blank">②</span></td><td>ク</td><td><span class="blank">d</span></td><td>ケ</td><td><span class="blank">e</span></td></tr>
+      <tr><td>コ</td><td><span class="blank">e</span></td><td>サ</td><td><span class="blank">②</span></td><td>シ</td><td><span class="blank">②</span></td><td>ス</td><td><span class="blank">③</span></td><td>セ</td><td><span class="blank">③</span></td></tr>
+    </table>
+  </div>
+  <div class="src">空欄はクリックか → で表示。</div>
+</section>
+
+<div id="prog"></div>
+</div>
+
+<div id="ui">
+  <button id="bPrev" title="戻る（←）">◀</button><span id="pno"></span><button id="bNext" title="進む（→）">▶</button>
+  <button id="bMenu">目次</button><button id="bTheme">明暗</button><button id="bFull">全画面</button><button id="bHelp">？</button>
+</div>
+<div class="ov" id="ovMenu"><div class="ovp"><h3>目次（クリックで移動）</h3><ol id="menuList"></ol></div></div>
+<div class="ov" id="ovHelp"><div class="ovp"><h3>操作一覧</h3>
+<table>
+<tr><td><kbd>→</kbd> <kbd>スペース</kbd> <kbd>Enter</kbd> <kbd>PageDown</kbd></td><td>進む（空欄・アニメーションを順に表示してから次のスライドへ）</td></tr>
+<tr><td><kbd>←</kbd> <kbd>PageUp</kbd></td><td>戻る（アニメーションも1つ戻る）</td></tr>
+<tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>最初 / 最後のスライド</td></tr>
+<tr><td><kbd>F</kbd></td><td>全画面のオン・オフ</td></tr>
+<tr><td><kbd>M</kbd></td><td>目次</td></tr>
+<tr><td><kbd>B</kbd> <kbd>.</kbd></td><td>画面を黒くする（もう一度押すと戻る）</td></tr>
+<tr><td><kbd>D</kbd></td><td>明るい表示 / 暗い表示</td></tr>
+<tr><td><kbd>N</kbd></td><td>練習問題のスライドで、次の問題</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>入力欄・シミュレーターから抜ける、画面を閉じる</td></tr>
+<tr><td>空欄・カードをクリック</td><td>その答えだけ出す・隠す</td></tr>
+</table>
+<p style="margin:12px 0 0;color:#666">入力欄やシミュレーターを操作中は、矢印キーでスライドは進みません（Esc で抜けます）。<br>URLの末尾に <kbd>#10</kbd> のように番号をつけると、そのスライドから始められます。</p>
+</div></div>
+<div id="black"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const tok={};
+function seq(key){tok[key]=(tok[key]||0)+1;const t=tok[key];return (fn,ms)=>setTimeout(()=>{if(tok[key]===t)fn();},ms);}
+function stopAll(){for(const k in tok)tok[k]++;}
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[rnd(0,a.length-1)];
+const mod=(a,n)=>((a%n)+n)%n;
+const AZ='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const shiftStr=(s,k)=>[...s].map(c=>{const i=AZ.indexOf(c);return i<0?c:AZ[mod(i+k,26)];}).join('');
+
+/* ---------- 画面の大きさ ---------- */
+const deck=$('#deck');
+function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);deck.style.transform=`translate(-50%,-50%) scale(${s})`;}
+addEventListener('resize',fit);fit();
+
+/* ---------- スライド送り ---------- */
+const slides=$$('.slide');let cur=0;
+const steps=i=>[...slides[i].querySelectorAll('.frag,.blank')];
+const demos={},stepHooks={};
+const shownN=()=>slides[cur].querySelectorAll('.frag.shown').length;
+function afterStep(){const d=slides[cur].dataset.demo;if(d&&stepHooks[d])stepHooks[d](shownN());
+  slides[cur].querySelectorAll('[data-bars]').forEach(b=>b.querySelectorAll('.bar').forEach(x=>x.style.width=b.classList.contains('shown')?x.dataset.w+'%':'0'));}
+function refresh(){const d=slides[cur].dataset.demo;if(d&&demos[d])demos[d]();afterStep();}
+function go(i,showAll){
+  if(i<0||i>=slides.length)return;
+  mkExit();
+  slides[cur].classList.remove('active');cur=i;slides[cur].classList.add('active');
+  if(showAll!==undefined)steps(cur).forEach(e=>e.classList.toggle('shown',showAll));
+  $('#pno').textContent=`${cur+1} / ${slides.length}`;
+  $('#prog').style.width=((cur+1)/slides.length*100)+'%';
+  history.replaceState(null,'','#'+(cur+1));
+  stopAll();refresh();
+}
+function next(){const f=steps(cur).find(e=>!e.classList.contains('shown'));if(f){f.classList.add('shown');afterStep();return;}go(cur+1,false);}
+function prev(){const sh=steps(cur).filter(e=>e.classList.contains('shown'));if(sh.length){sh[sh.length-1].classList.remove('shown');afterStep();return;}go(cur-1,true);}
+$$('.blank').forEach(b=>b.addEventListener('click',()=>b.classList.toggle('shown')));
+$('#bNext').onclick=next;$('#bPrev').onclick=prev;
+function toggleFull(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{});}
+function toggleTheme(){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'':'dark';drawStatic();refresh();}
+function closeOv(){$$('.ov').forEach(o=>o.classList.remove('show'));}
+$('#bFull').onclick=toggleFull;$('#bTheme').onclick=toggleTheme;
+$('#bMenu').onclick=()=>$('#ovMenu').classList.add('show');
+$('#bHelp').onclick=()=>$('#ovHelp').classList.add('show');
+$$('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeOv();}));
+slides.forEach((s,i)=>{const li=document.createElement('li');li.textContent=s.dataset.title;li.onclick=()=>{closeOv();go(i,false);};$('#menuList').appendChild(li);});
+addEventListener('keydown',e=>{
+  const t=e.target,tag=t.tagName;
+  if(mkOn){if(e.key==='Escape'){mkExit();e.preventDefault();return;}mkKey(e);return;}
+  if(e.key==='Escape'){closeOv();$('#black').classList.remove('show');if(document.activeElement)document.activeElement.blur();return;}
+  if(tag==='INPUT'&&t.type==='text'){if(e.key==='Enter')t.blur();return;}
+  if(tag==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
+  if($('#black').classList.contains('show')&&!['b','B','.'].includes(e.key)){$('#black').classList.remove('show');e.preventDefault();return;}
+  let h=true;
+  switch(e.key){
+    case'ArrowRight':case'ArrowDown':case' ':case'PageDown':case'Enter':next();break;
+    case'ArrowLeft':case'ArrowUp':case'PageUp':case'Backspace':prev();break;
+    case'Home':go(0,false);break;
+    case'End':go(slides.length-1,true);break;
+    case'f':case'F':toggleFull();break;
+    case'm':case'M':$('#ovMenu').classList.toggle('show');break;
+    case'b':case'B':case'.':$('#black').classList.toggle('show');break;
+    case'd':case'D':toggleTheme();break;
+    case'n':case'N':if(slides[cur].dataset.demo==='QZ')newQ();else h=false;break;
+    case'?':case'h':case'H':$('#ovHelp').classList.toggle('show');break;
+    default:h=false;
+  }
+  if(h)e.preventDefault();
+});
+document.addEventListener('pointerup',e=>{if(e.target.type==='range'||e.target.type==='checkbox')setTimeout(()=>e.target.blur(),0);});
+
+/* ---------- 波の形（問題の図をもとにした曲線） ---------- */
+const WP=[[0,1.2],[0.55,2.0],[1,1.3],[1.3,0.75],[2,2.0],[2.6,3.1],[3,2.7],[3.5,1.45],[3.82,2.3],[4,2.0]];
+const WM=WP.map((p,i)=>{const a=WP[Math.max(0,i-1)],b=WP[Math.min(WP.length-1,i+1)];
+  if(i===1||i===5||i===8||i===3||i===7)return 0; return (b[1]-a[1])/(b[0]-a[0]);});
+function wave(t){let i=0;while(i<WP.length-2&&t>WP[i+1][0])i++;const[x0,y0]=WP[i],[x1,y1]=WP[i+1],h=x1-x0,s=(t-x0)/h;
+  const h00=2*s*s*s-3*s*s+1,h10=s*s*s-2*s*s+s,h01=-2*s*s*s+3*s*s,h11=s*s*s-s*s;return h00*y0+h10*h*WM[i]+h01*y1+h11*h*WM[i+1];}
+
+/* ---------- 2 標本化の図 ---------- */
+function drawStatic(){
+  const ink=css('--ink'),sub=css('--sub'),blue=css('--blue'),line=css('--line');
+  // 音
+  let s=`<line x1="20" y1="200" x2="430" y2="200" stroke="${line}" stroke-width="2"/>`;
+  let d='';for(let x=0;x<=400;x+=4){const y=200-wave(x/100)*52;d+=(x?'L':'M')+(20+x)+','+y.toFixed(1);}
+  s+=`<path d="${d}" fill="none" stroke="${ink}" stroke-width="3"/>`;
+  for(let k=0;k<=8;k++){const x=20+k*50,y=200-wave(k*0.5)*52;s+=`<line x1="${x}" y1="200" x2="${x}" y2="${y}" stroke="${blue}" stroke-width="3" stroke-dasharray="5 4"/><circle cx="${x}" cy="${y}" r="7" fill="${blue}"/>`;}
+  s+=`<text x="225" y="226" font-size="18" fill="${sub}" text-anchor="middle">時間 →（等間隔）</text>`;
+  $('#sgA').innerHTML=s;
+  // 画像（桜島のドット絵）
+  const W=22,H=12,c=19;let im='';
+  const top=x=>{const a=Math.max(0,1-Math.abs(x-8)/6.5)*6.2,b=Math.max(0,1-Math.abs(x-13)/4.5)*4.2;return H-2-Math.max(a,b);};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let col;
+    if(y>=H-2)col=y===H-2?'#3f7fb8':'#2f6aa0';
+    else if(y>=top(x+.5))col=y<top(x+.5)+1.2?'#7b6a5d':'#5e7a4e';
+    else col=y<3?'#9ccbf0':'#bfe0f7';
+    if(x===8&&y<top(8.5)&&y>top(8.5)-3)col='#d9d9d9';
+    im+=`<rect x="${11+x*c}" y="${4+y*c}" width="${c-1}" height="${c-1}" fill="${col}"/>`;}
+  $('#sgI').innerHTML=im+`<text x="220" y="250" font-size="18" fill="${sub}" text-anchor="middle"></text>`;
+  // 動画（コマ）
+  let v='';const fw=96,fh=70;
+  for(let k=0;k<4;k++){const ox=12+k*106,oy=40;v+=`<rect x="${ox}" y="${oy}" width="${fw}" height="${fh}" fill="#bfe0f7" stroke="${ink}" stroke-width="2"/>`;
+    v+=`<polygon points="${ox+10},${oy+56} ${ox+44},${oy+20} ${ox+60},${oy+34} ${ox+86},${oy+56}" fill="#6d7d5a"/><rect x="${ox}" y="${oy+56}" width="${fw}" height="${fh-56}" fill="#3f7fb8"/>`;
+    v+=`<rect x="${ox+8+k*18}" y="${oy+50}" width="22" height="9" fill="#fff" stroke="${ink}" stroke-width="1"/>`;
+    v+=`<text x="${ox+fw/2}" y="${oy+fh+30}" font-size="19" fill="${sub}" text-anchor="middle">${k}/30秒</text>`;}
+  v+=`<line x1="12" y1="170" x2="430" y2="170" stroke="${blue}" stroke-width="3"/><text x="220" y="200" font-size="18" fill="${sub}" text-anchor="middle">時間 →（コマが等間隔に並ぶ）</text>`;
+  $('#sgV').innerHTML=v;
+  drawWheel();
+}
+
+/* ---------- 3 量子化・符号化 ---------- */
+let qgMode=2;
+const QV=[1.2,1.3,2.0,2.7,2.0];
+function qgDraw(step){
+  const ink=css('--ink'),sub=css('--sub'),blue=css('--blue'),red=css('--red'),line=css('--line'),acc=css('--accent'),ok=css('--ok');
+  const L=qgMode===2?3:7,f=qgMode===2?1:2,vals=QV.map(v=>+(v*f).toFixed(1)),bits=qgMode;
+  const X=t=>80+t*170,Y=v=>520-v*(qgMode===2?150:64);
+  let s='';
+  for(let v=0;v<=L;v++){s+=`<line class="gl" x1="${X(0)}" y1="${Y(v)}" x2="${X(4)}" y2="${Y(v)}"/><text x="${X(0)-14}" y="${Y(v)+8}" font-size="22" fill="${sub}" text-anchor="end">${v}</text>`;
+    if(v<L)s+=`<line class="gd" x1="${X(0)}" y1="${Y(v+.5)}" x2="${X(4)}" y2="${Y(v+.5)}"/>`;}
+  for(let t=0;t<=4;t++)s+=`<line class="gl" x1="${X(t)}" y1="${Y(0)}" x2="${X(t)}" y2="${Y(L)}"/><text x="${X(t)}" y="${Y(0)+30}" font-size="22" fill="${sub}" text-anchor="middle">${t}</text>`;
+  s+=`<text x="${X(2)}" y="${Y(0)+56}" font-size="20" fill="${sub}" text-anchor="middle">時刻</text><text x="18" y="${Y(L/2)}" font-size="20" fill="${sub}" writing-mode="tb">電圧</text>`;
+  if(step>=2){for(let v=0;v<=L;v++){s+=`<line x1="${X(0)}" y1="${Y(v)}" x2="${X(4)}" y2="${Y(v)}" stroke="${acc}" stroke-width="3" opacity=".8"/><text x="${X(4)+10}" y="${Y(v)+8}" font-size="20" fill="${acc}" font-weight="bold">${v.toString(2).padStart(bits,'0')}</text>`;}
+    for(let v=0;v<L;v++)s+=`<line x1="${X(0)}" y1="${Y(v+.5)}" x2="${X(4)}" y2="${Y(v+.5)}" stroke="${red}" stroke-width="2" stroke-dasharray="8 6"/>`;}
+  let d='';for(let k=0;k<=400;k++){const t=k/100;d+=(k?'L':'M')+X(t).toFixed(1)+','+Y(wave(t)*f).toFixed(1);}
+  s+=`<path class="cv" d="${d}"/>`;
+  vals.forEach((v,t)=>{const q=Math.round(v);
+    if(step>=1){s+=`<circle cx="${X(t)}" cy="${Y(v)}" r="9" fill="${blue}"/><text x="${X(t)+(t===4?-14:14)}" y="${Y(v)-14}" font-size="22" fill="${blue}" font-weight="bold" stroke="${css('--bg')}" stroke-width="6" paint-order="stroke" text-anchor="${t===4?'end':'start'}">${v.toFixed(1)}</text>`;}
+    if(step>=3){s+=`<line x1="${X(t)}" y1="${Y(v)}" x2="${X(t)}" y2="${Y(q)}" stroke="${red}" stroke-width="4"/><rect x="${X(t)-10}" y="${Y(q)-10}" width="20" height="20" fill="${red}"/>`;}
+  });
+  $('#qg').innerHTML=s;
+  $('#qgT').innerHTML=vals.map((v,t)=>{const q=Math.round(v);return `<tr><td>${t}</td><td>${step>=1?v.toFixed(1):''}</td><td style="color:var(--red);font-weight:bold">${step>=3?q:''}</td><td style="color:var(--blue);font-weight:bold">${step>=4?q.toString(2).padStart(bits,'0'):''}</td></tr>`;}).join('');
+  $('#qgC').textContent=step>=4?vals.map(v=>Math.round(v).toString(2).padStart(bits,'0')).join(' '):'';
+}
+stepHooks.QG=n=>qgDraw(n);
+demos.QG=()=>{};
+function qgSet(m){qgMode=m;$('#qgM2').classList.toggle('on',m===2);$('#qgM3').classList.toggle('on',m===3);qgDraw(shownN());}
+$('#qgM2').onclick=()=>qgSet(2);$('#qgM3').onclick=()=>qgSet(3);
+
+/* ---------- 4 エクスプローラー ---------- */
+function qxDraw(){
+  const ink=css('--ink'),sub=css('--sub'),blue=css('--blue'),red=css('--red'),line=css('--line');
+  const b=+$('#qxB').value,n=+$('#qxN').value,L=2**b,VM=3.3;
+  const X=t=>60+t*210,Y=v=>540-v*150;
+  let s='';
+  for(let k=0;k<L;k++){const v=k*VM/(L-1);s+=`<line x1="${X(0)}" y1="${Y(v)}" x2="${X(4)}" y2="${Y(v)}" stroke="${line}" stroke-width="${L>16?1:2}"/>`;}
+  s+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(4)}" y2="${Y(0)}" stroke="${sub}" stroke-width="2"/><line x1="${X(0)}" y1="${Y(0)}" x2="${X(0)}" y2="${Y(VM)}" stroke="${sub}" stroke-width="2"/>`;
+  if($('#qxO').checked){let d='';for(let k=0;k<=400;k++){const t=k/100;d+=(k?'L':'M')+X(t).toFixed(1)+','+Y(wave(t)).toFixed(1);}s+=`<path d="${d}" fill="none" stroke="${ink}" stroke-width="3" opacity=".55"/>`;}
+  const pts=[];for(let i=0;i<=n;i++){const t=4*i/n,v=wave(t),q=Math.round(v/VM*(L-1));pts.push([t,v,q]);}
+  if($('#qxS').checked){let d='';pts.forEach(([t,v,q],i)=>{const y=Y(q*VM/(L-1)),x=X(t),x2=i<n?X(pts[i+1][0]):X(4);d+=(i?'L':'M')+x+','+y+'L'+x2+','+y;});s+=`<path d="${d}" fill="none" stroke="${red}" stroke-width="4"/>`;}
+  pts.forEach(([t,v,q])=>{s+=`<circle cx="${X(t)}" cy="${Y(v)}" r="${n>20?4:7}" fill="${blue}"/>`;});
+  s+=`<text x="${X(2)}" y="585" font-size="22" fill="${sub}" text-anchor="middle">時刻 0 〜 4</text>`;
+  $('#qx').innerHTML=s;
+  $('#qxBv').textContent=b+' ビット';$('#qxNv').textContent=n+' 区間（'+(n+1)+' 点）';
+  $('#qxL').innerHTML=`2<sup>${b}</sup> ＝ ${L} 段階`;$('#qxD').textContent=`${n+1} 点 × ${b} ビット ＝ ${(n+1)*b} ビット`;
+  $('#qxE').textContent=b===2&&n===4?'← 問題の図1と同じ設定':'';
+}
+['#qxB','#qxN','#qxO','#qxS'].forEach(id=>$(id).addEventListener('input',qxDraw));
+demos.QX=qxDraw;
+
+/* ---------- 5 シーザー ---------- */
+let czMode='E';
+function cz(){
+  const n=+$('#czN').value,k=czMode==='E'?n:-n,txt=($('#czIn').value.toUpperCase().replace(/[^A-Z]/g,'')||'A').slice(0,14);
+  const used=new Set([...txt]);
+  $('#czTop').innerHTML=[...AZ].map(c=>`<span class="${used.has(c)?'use':''}">${c}</span>`).join('');
+  $('#czBot').innerHTML=[...AZ].map(c=>`<span class="${used.has(c)?'use':''}">${AZ[mod(AZ.indexOf(c)+k,26)]}</span>`).join('');
+  $('#czArr').textContent=`↓ ${czMode==='E'?'＋':'−'}${n}${n>=26?`（＝${czMode==='E'?'＋':'−'}${mod(n,26)} と同じ）`:''}`;
+  $('#czNv').textContent=n;
+  $('#czExpr').innerHTML=`${czMode==='E'?'e':'d'}<sub>${n}</sub>(${txt}) ＝`;
+  $('#czOut').textContent=shiftStr(txt,k);
+}
+const toSub=n=>String(n).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
+$('#czE').onclick=()=>{czMode='E';$('#czE').classList.add('on');$('#czD').classList.remove('on');cz();};
+$('#czD').onclick=()=>{czMode='D';$('#czD').classList.add('on');$('#czE').classList.remove('on');cz();};
+$('#czN').addEventListener('input',cz);$('#czIn').addEventListener('input',cz);
+demos.CZ=cz;
+
+/* ---------- 6 ク〜コ ---------- */
+const PPS={ku:'e',ke:'e',ko:'e'};
+function pp(){
+  const sg=v=>v==='e'?1:-1;
+  const s1=shiftStr('HELLO',sg(PPS.ke)*12),s3=shiftStr(s1,sg(PPS.ku)*5),s4=shiftStr(s3,sg(PPS.ko)*7),s5=shiftStr(s4,-14);
+  const op=(id,lab,n)=>`<div class="op"><button data-k="${id}">${PPS[id]}<sub>${n}</sub></button><span>${lab}</span><span class="ar">→</span></div>`;
+  const fx=(t,n,lab)=>`<div class="op"><button class="fix">${t}<sub>${n}</sub></button><span>${lab}</span><span class="ar">→</span></div>`;
+  $('#pp').innerHTML=`<div class="st">HELLO<small>元の文字列</small></div>${op('ke','ケ',12)}<div class="st">${s1}</div>${op('ku','ク',5)}<div class="st" style="border-color:var(--accent)">${s3}<small>文字列3（送る）</small></div>${op('ko','コ',7)}<div class="st">${s4}</div>${fx('d',14,'森さん')}<div class="st ${s5==='HELLO'?'okb':'ngb'}">${s5}<small>${s5==='HELLO'?'元どおり ✓':'元にもどらない ✗'}</small></div>`;
+  $$('#pp button[data-k]').forEach(b=>b.onclick=()=>{PPS[b.dataset.k]=PPS[b.dataset.k]==='e'?'d':'e';pp();});
+  const v=k=>(PPS[k]==='e'?'＋':'−');const tot=sg(PPS.ke)*12+sg(PPS.ku)*5+sg(PPS.ko)*7-14;
+  $('#ppSum').innerHTML=`${v('ke')}12 ${v('ku')}5 ${v('ko')}7 −14 ＝ <span style="color:${mod(tot,26)===0?'var(--ok)':'var(--red)'}">${tot>0?'＋':''}${tot}</span>`;
+}
+(function(){let h='<tr><th>ケ</th><th>ク</th><th>コ</th><th>合計（−14の前）</th></tr>';
+  for(const a of['e','d'])for(const b of['e','d'])for(const c of['e','d']){const t=(a==='e'?12:-12)+(b==='e'?5:-5)+(c==='e'?7:-7);
+    h+=`<tr${t===14?' style="background:var(--ok-soft);font-weight:bold"':''}><td>${a}</td><td>${b}</td><td>${c}</td><td>${t>0?'＋':''}${t}${t===14?' ✓':''}</td></tr>`;}
+  $('#ppTab').innerHTML=h;})();
+demos.PP=pp;
+
+/* ---------- 7 カード ---------- */
+$$('#cards .card').forEach(c=>c.onclick=()=>c.classList.toggle('open'));
+$('#cardsAll').onclick=()=>$$('#cards .card').forEach(c=>c.classList.add('open'));
+$('#cardsReset').onclick=()=>$$('#cards .card').forEach(c=>c.classList.remove('open'));
+
+/* ---------- 8 文字の時計 ---------- */
+const WB=[['d',14],['e',12],['e',38],['e',63],['d',40]];
+function drawWheel(){
+  const ink=css('--ink'),sub=css('--sub'),line=css('--line'),red=css('--red'),card=css('--card');
+  let s=`<circle cx="300" cy="300" r="270" fill="${card}" stroke="${line}" stroke-width="4"/>`;
+  for(let i=0;i<26;i++){const a=(i/26)*2*Math.PI-Math.PI/2,x=300+235*Math.cos(a),y=300+235*Math.sin(a);
+    s+=`<text x="${x}" y="${y+12}" font-size="34" font-weight="bold" fill="${i===0?red:ink}" text-anchor="middle" font-family="Consolas,monospace">${AZ[i]}</text>`;}
+  s+=`<g id="wheelP" style="transform-origin:300px 300px"><line x1="300" y1="300" x2="300" y2="100" stroke="${red}" stroke-width="10" stroke-linecap="round"/><polygon points="300,78 284,112 316,112" fill="${red}"/></g><circle cx="300" cy="300" r="16" fill="${red}"/>`;
+  $('#wh').innerHTML=s;
+}
+let whDeg=0;
+function whGo(m,n){const st=m==='e'?n:-n,p=$('#wheelP');
+  p.style.transition='none';p.style.transform='rotate(0deg)';void p.getBoundingClientRect();
+  p.style.transition='';whDeg=st*360/26;p.style.transform=`rotate(${whDeg}deg)`;
+  const r=mod(st,26);$('#whOut').innerHTML=`${m}<sub>${n}</sub>：A → <span style="color:var(--red)">${AZ[r]}</span>　<span style="font-size:30px;color:var(--sub)">（＋${r} と同じ）</span>`;}
+WB.forEach(([m,n])=>{const b=document.createElement('button');b.className='btn';b.innerHTML=`${m}<sub>${n}</sub>`;b.onclick=()=>whGo(m,n);$('#whBtns').appendChild(b);});
+demos.WH=()=>{};
+
+/* ---------- 10 シミュレーター ---------- */
+const MKO=[
+ {n:'⓪',f:0,box:false,ex:'<b class="ngm">✗</b> 最初は「数学」が太線。方向キーでボタンは選べるが、<b>アプリ名を文字で入力できない</b>。文字入力が好きな生徒の願いに応えていない。'},
+ {n:'①',f:2,box:false,ex:'<b class="ngm">✗</b> 最初は「情報」が太線。⓪と同じく、<b>文字で入力する欄がない</b>。'},
+ {n:'②',f:0,box:true,ex:'<b class="ngm">✗</b> 入力欄はあるが、最初の太線は「数学」。文字を打つには、<b>まず方向キーで入力欄まで移動</b>しなければならず、図4より手間がふえる。'},
+ {n:'③',f:3,box:true,ex:'<b class="okm">○ 最善</b> 最初から<b>入力欄が太線</b>なので、すぐにアプリ名を打てる（図4と同じ感覚）。マウス派はボタンをクリックでき、方向キーでボタンにも移れる。<b>両方の生徒が使いやすい</b>。'}];
+let mkSel=3,mkF=3,mkText='',mkMsg='',mkOn=false;
+const APPS=[['π','数学'],['📘','英語'],['💻','情報']];
+function mkRender(){
+  const o=MKO[mkSel];
+  $('#mock').innerHTML=`<div class="mt">アプリを起動してください</div><div class="apps">${APPS.map((a,i)=>`<div class="app${mkF===i?' foc':''}" data-i="${i}"><span class="i">${a[0]}</span>${a[1]}</div>`).join('')}</div>`+
+    (o.box?`<div class="inp${mkF===3?' foc':''}" data-i="3">${mkText?mkText+'<span style="color:var(--accent)">|</span>':'<span class="ph">| アプリ名を入力</span>'}</div>`:'')+`<div class="launch">${mkMsg}</div>`;
+  $$('#mock .app').forEach(a=>a.onclick=e=>{e.stopPropagation();mkF=+a.dataset.i;mkMsg=`「${APPS[mkF][1]}」を起動！（マウス）`;mkRender();});
+  $('#mock').classList.toggle('act',mkOn);
+  $('#mkExp').innerHTML=`<b>${o.n} の最初の画面</b><br>${o.ex}`;
+  $('#mkHint').textContent=mkOn?'キーボード操作中：←→↑↓ で太線を移動／文字を入力／Enter で起動／Esc で終了':'画面をクリックすると、キーボードで操作できます（Esc で終了）';
+}
+function mkPick(i){mkSel=i;mkF=MKO[i].f;mkText='';mkMsg='';$$('#mkOpts .btn').forEach((b,j)=>b.classList.toggle('on',j===i));mkRender();}
+MKO.forEach((o,i)=>{const b=document.createElement('button');b.className='btn';b.textContent=o.n;b.onclick=()=>{mkExit();mkPick(i);};$('#mkOpts').appendChild(b);});
+$('#mock').onclick=()=>{mkOn=true;mkRender();};
+function mkExit(){if(mkOn){mkOn=false;mkRender();}}
+function mkKey(e){
+  const box=MKO[mkSel].box;e.preventDefault();
+  if(e.key==='ArrowRight'){if(mkF<3)mkF=(mkF+1)%3;}
+  else if(e.key==='ArrowLeft'){if(mkF<3)mkF=(mkF+2)%3;}
+  else if(e.key==='ArrowDown'){if(box&&mkF<3)mkF=3;}
+  else if(e.key==='ArrowUp'){if(mkF===3)mkF=0;}
+  else if(e.key==='Enter'){if(mkF<3)mkMsg=`「${APPS[mkF][1]}」を起動！（キーボード）`;else{const a=APPS.find(x=>x[1]===mkText.trim());mkMsg=a?`「${a[1]}」を起動！（文字入力）`:'そのアプリはありません（数学・英語・情報）';}}
+  else if(e.key==='Backspace'){if(mkF===3)mkText=mkText.slice(0,-1);}
+  else if(e.key.length===1&&mkF===3){mkText=(mkText+e.key).slice(0,12);}
+  mkRender();
+}
+// 日本語入力（IME）での入力
+const mkIme=document.createElement('input');mkIme.style.cssText='position:fixed;left:-999px;top:0;opacity:0';document.body.appendChild(mkIme);
+mkIme.addEventListener('compositionend',e=>{if(mkOn&&mkF===3){mkText=(mkText+e.data).slice(0,12);mkIme.value='';mkRender();}});
+$('#mock').addEventListener('click',()=>{mkIme.focus();});
+demos.MK=()=>{if(!$('#mock').innerHTML)mkPick(3);};
+
+/* ---------- 11 練習問題 ---------- */
+const QT=[['qz','量子化・符号化'],['cz','シーザー暗号'],['ui','CUI・GUI・NUI'],['tf','○か×か']];
+const qOn=new Set(QT.map(x=>x[0]));
+const UIX=[['スマートスピーカーに「音楽をかけて」と話しかける','NUI'],['コマンドプロンプトに ping と入力する','CUI'],['タブレットのアイコンを指でタップする','GUI'],
+ ['マウスでフォルダをドラッグして移動する','GUI'],['手を振るジェスチャーでゲーム機を操作する','NUI'],['ターミナルでファイル名を打ってコピーする','CUI'],['カーナビに行き先を声で伝える','NUI'],['スマホのボタンをタッチして写真を撮る','GUI']];
+const TF=[['音の標本化では、一定の時間ごとに振れの値を測る。','○','時間で区切る。'],['画像の標本化では、一定の時間ごとに明るさを測る。','×','画像は縦横に一定の距離（位置）ごと。'],
+ ['動画は、画像を一定の時間ごとに並べたものとして標本化する。','○','1秒に30コマなど。'],['量子化ビット数を増やすと、データ量は減る。','×','段階が細かくなり、データ量は増える。'],
+ ['3ビットで量子化すると、8段階で表せる。','○','2^3＝8。'],['シーザー暗号で e₅ のあと e₉ をすると、e₁₄ と同じになる。','○','5＋9＝14。'],
+ ['シーザー暗号の e₃₀ は e₄ と同じである。','○','30−26＝4。'],['シーザー暗号のずらす数は公開してよい。','×','2人だけの秘密（共通鍵）。'],
+ ['CUI は、NUI より学習コストが低い。','×','コマンドを覚える CUI のほうが高い。'],['NUI は、CUI より操作精度が高い。','×','声などは意図どおり伝わらないことがある。']];
+const WORDS=['KAGOSHIMA','SAKURAJIMA','TENMONKAN','GYOKURYU','IBUSUKI','KIRISHIMA','YAKUSHIMA'];
+QT.forEach(([k,lab])=>{const b=document.createElement('button');b.className='btn on';b.textContent=lab;b.onclick=()=>{
+  if(qOn.has(k)){if(qOn.size>1)qOn.delete(k);}else qOn.add(k);b.classList.toggle('on',qOn.has(k));newQ();};$('#qtypes').appendChild(b);});
+function newQ(){
+  const t=pick([...qOn]);let q,a,e;
+  if(t==='qz'){const b=pick([2,3]),L=2**b-1;const vs=[0,0,0].map(()=>{let v;do{v=rnd(0,L*10)/10;}while(Math.abs(v-Math.round(v))===.5);return v;});
+    q=`測定値 ${vs.map(v=>v.toFixed(1)).join('、')} を<br>${b}ビット（段階値 0〜${L}）で量子化・符号化すると？`;
+    a=vs.map(v=>Math.round(v).toString(2).padStart(b,'0')).join(' ');e='量子化 → '+vs.map(v=>Math.round(v)).join('、')+' → 2進法で '+b+' けた';}
+  else if(t==='cz'){const w=pick(WORDS),m=pick(['e','d']),n=rnd(2,60),k=m==='e'?n:-n;
+    if(Math.random()<.5){q=`${m}<sub>${n}</sub>(${w}) は？`;a=shiftStr(w,k);e=`${n>=26?`${n} を26で割った余りは ${n%26}。`:''}${m==='e'?'進める':'もどす'}方向に ${n%26} 文字`;}
+    else{q=`${m}<sub>${n}</sub> と同じ結果になる<br>e<sub>□</sub>（0〜25）は？`;a='e'+toSub(mod(k,26));e=`${m==='e'?'＋':'−'}${n} を26で割った余り → ＋${mod(k,26)}`;}}
+  else if(t==='ui'){const x=pick(UIX);q=`「${x[0]}」<br><span style="font-size:34px;color:var(--sub)">CUI・GUI・NUI のどれ？</span>`;a=x[1];e={CUI:'文字でコマンドを入力',GUI:'画面のアイコン・ボタンを操作',NUI:'声や動作など自然な方法'}[x[1]];}
+  else{const x=pick(TF);q=x[0]+'<br><span style="font-size:34px;color:var(--sub)">○か×か？</span>';a=x[1];e=x[2];}
+  $('#qq').innerHTML=q;$('#qa').textContent=a;$('#qe').textContent=e;
+  $('#qa').classList.remove('shown');$('#qe').classList.remove('shown');
+}
+demos.QZ=()=>{if(!$('#qq').innerHTML)newQ();};
+$('#qnext').onclick=newQ;
+$('#qshow').onclick=()=>{$('#qa').classList.add('shown');$('#qe').classList.add('shown');};
+
+/* ---------- 起動 ---------- */
+drawStatic();
+const start=Math.min(Math.max(parseInt(location.hash.slice(1))||1,1),slides.length)-1;
+slides[0].classList.add('active');go(start,false);
+</script>
+</body>
+</html>
